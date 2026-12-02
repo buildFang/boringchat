@@ -2,7 +2,7 @@ import { CodeBlock } from "./ai-elements/code-block";
 import { Loader } from "./ai-elements/loader";
 import { Shimmer } from "./ai-elements/shimmer";
 import { STYLE_DIRECTIONS } from "../shared/styles";
-import type { Draft, Phase, Snapshot } from "../shared/protocol";
+import type { Draft, Phase, Plan, Snapshot } from "../shared/protocol";
 
 const PHASE_COPY: Record<Phase, string> = {
   idle: "等待开始",
@@ -56,13 +56,20 @@ function Skeleton({ palette }: { palette: [string, string, string] }) {
 interface Props {
   snapshot: Snapshot;
   draft: Draft | null;
-  /** 这一轮已经写完，代码流留作回顾而不是清空。 */
+  /** 这一轮不在跑了：停表、停转圈。 */
   settled: boolean;
+  /** 选中版本当时的施工图。 */
+  plan: Plan | null;
+  version: number;
 }
 
 /** 生成中的预览区：风格骨架 + 实时代码流，而不是一块静止的空态。 */
-export function BuildSheet({ snapshot, draft, settled }: Props) {
-  const direction = snapshot.style !== null ? STYLE_DIRECTIONS[snapshot.style] : null;
+export function BuildSheet({ snapshot, draft, settled, plan, version }: Props) {
+  const style = plan?.style ?? snapshot.style;
+  const direction = style !== null ? STYLE_DIRECTIONS[style] : null;
+  const signature = plan?.signature ?? snapshot.design?.signature ?? null;
+  const briefItems = plan?.briefItems ?? snapshot.brief?.items ?? [];
+  const tokens = plan?.tokens ?? snapshot.design?.tokens ?? null;
   const palette: [string, string, string] = direction?.swatch ?? ["#131315", "#ededea", "#c8a96a"];
 
   return (
@@ -71,7 +78,9 @@ export function BuildSheet({ snapshot, draft, settled }: Props) {
         <span className="flex items-center gap-2">
           {settled ? null : <Loader size={14} className="text-brass" />}
           {settled ? (
-            <span className="text-[13px] text-ink/80">这一轮已写完，下面是当时的代码流</span>
+            <span className="text-[13px] text-ink/80">
+              {version > 0 ? `v${version} 的施工图` : "这一轮已写完"}
+            </span>
           ) : (
             <Shimmer className="text-[13px]" duration={2}>
               {PHASE_COPY[snapshot.phase]}
@@ -98,19 +107,29 @@ export function BuildSheet({ snapshot, draft, settled }: Props) {
       <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-3">
           <Skeleton palette={palette} />
-          {snapshot.design !== null ? (
+          {signature !== null ? (
             <div className="rounded-xl border border-hairline bg-canvas/50 p-3">
               <p className="font-mono text-[9.5px] tracking-[0.18em] text-muted uppercase">标志性细节</p>
-              <p className="mt-1.5 text-[12px] leading-relaxed text-ink/80">{snapshot.design.signature}</p>
+              <p className="mt-1.5 text-[12px] leading-relaxed text-ink/80">{signature}</p>
             </div>
           ) : null}
-          {snapshot.brief !== null ? (
+          {tokens !== null && tokens !== "" ? (
+            <details className="rounded-xl border border-hairline bg-canvas/50 p-3">
+              <summary className="cursor-pointer font-mono text-[9.5px] tracking-[0.18em] text-muted uppercase">
+                design tokens
+              </summary>
+              <pre className="mt-2 max-h-56 overflow-auto font-mono text-[10.5px] leading-[1.65] whitespace-pre-wrap text-muted">
+                {tokens}
+              </pre>
+            </details>
+          ) : null}
+          {briefItems.length > 0 ? (
             <div className="rounded-xl border border-hairline bg-canvas/50 p-3">
               <p className="font-mono text-[9.5px] tracking-[0.18em] text-muted uppercase">
-                需求 {snapshot.brief.items.length} 条
+                需求 {briefItems.length} 条
               </p>
               <ol className="mt-1.5 space-y-1">
-                {snapshot.brief.items.slice(0, 4).map((item, index) => (
+                {briefItems.slice(0, 4).map((item, index) => (
                   <li key={item} className="flex gap-2 text-[11.5px] leading-relaxed text-muted">
                     <span className="font-mono text-[9.5px] text-brass">{String(index + 1).padStart(2, "0")}</span>
                     <span className="line-clamp-1">{item}</span>
@@ -125,14 +144,16 @@ export function BuildSheet({ snapshot, draft, settled }: Props) {
           {draft !== null ? (
             <CodeBlock
               code={draft.tail}
-              language={settled ? "html · 已写入" : "html · 正在写"}
+              language={settled ? `html · v${version || snapshot.artifact?.version || 1}` : "html · 正在写"}
               className="min-h-0 min-w-0 flex-1 [&_pre]:max-h-none [&_pre]:h-full [&_pre]:whitespace-pre [&_code]:block [&_code]:w-max [&_code]:min-w-full"
             />
           ) : (
             <div className="flex h-full min-h-[200px] flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-hairline px-6 text-center">
               <p className="font-mono text-[10px] tracking-[0.18em] text-muted uppercase">代码流</p>
               <p className="max-w-[30ch] text-[12px] leading-relaxed text-muted/80">
-                工程师开始写 HTML 后，这里会实时显示正在写的那一段。
+                {settled
+                  ? "这一版没有留下代码流。切到预览看成品。"
+                  : "工程师开始写 HTML 后，这里会实时显示正在写的那一段。"}
               </p>
             </div>
           )}

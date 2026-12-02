@@ -17,6 +17,7 @@ import {
   type Snapshot,
   type StyleId,
   type UploadInput,
+  type Plan,
 } from "../src/shared/protocol";
 import { ArtifactDoc, BriefDoc, CrewDoc, DesignDoc, MetaDoc, UploadsDoc } from "../src/server/docs";
 import { CrewExtension, CrewTask } from "../src/server/crew-task";
@@ -270,6 +271,18 @@ class AtomsProjectObject extends DurableObject<ProjectEnv> {
       updatedAt: artifact?.updatedAt ?? meta?.createdAt ?? 0,
       style: design?.tokens ? design.style : (meta?.style ?? null),
     };
+  }
+
+  async plan(version: number): Promise<{ version: number; plan: Plan | null } | null> {
+    await this.lifecycle.start();
+    const pi = await this.harness.pi();
+    const artifact = await pi.snapshot(ArtifactDoc, ROOT_CONVERSATION_ID, context);
+    if (artifact === undefined || artifact.version === 0) return null;
+    if (version === 0 || version === artifact.version) {
+      return { version: artifact.version, plan: artifact.plan };
+    }
+    const found = artifact.previous.find((item) => item.version === version);
+    return found === undefined ? null : { version: found.version, plan: found.plan };
   }
 
   async image(imageId: string): Promise<{ mimeType: string; data: string } | null> {

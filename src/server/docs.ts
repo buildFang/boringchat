@@ -1,5 +1,5 @@
 import { defineDoc } from "@earendil-works/pi-durable";
-import type { FontKey, Phase, StyleId } from "../shared/protocol";
+import type { FontKey, Phase, Plan, StyleId } from "../shared/protocol";
 
 export type MetaDoc = {
   prompt: string;
@@ -26,6 +26,7 @@ export type ArtifactVersion = {
   html: string;
   bytes: number;
   updatedAt: number;
+  plan: Plan | null;
 };
 
 export type ArtifactDoc = {
@@ -33,6 +34,7 @@ export type ArtifactDoc = {
   html: string;
   bytes: number;
   updatedAt: number;
+  plan: Plan | null;
   previous: ArtifactVersion[];
 };
 
@@ -97,12 +99,21 @@ export const DesignDoc = defineDoc<DesignDoc>({
 
 export const ArtifactDoc = defineDoc<ArtifactDoc>({
   kind: "atoms.artifact",
-  version: 1,
+  version: 2,
+  // v1 没有 plan 字段。读旧数据时补上，别让下游拿到 undefined。
+  migrate(value) {
+    const old = value as unknown as ArtifactDoc;
+    return {
+      ...old,
+      plan: old.plan ?? null,
+      previous: (old.previous ?? []).map((item) => ({ ...item, plan: item.plan ?? null })),
+    };
+  },
   scope: "conversation",
   history: "latest",
   fork: "initial",
   checkpointWhen: () => false,
-  initial: () => ({ version: 0, html: "", bytes: 0, updatedAt: 0, previous: [] }),
+  initial: () => ({ version: 0, html: "", bytes: 0, updatedAt: 0, plan: null, previous: [] }),
 });
 
 export const UploadsDoc = defineDoc<UploadsDoc>({

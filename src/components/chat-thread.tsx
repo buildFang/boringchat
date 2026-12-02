@@ -112,7 +112,10 @@ function Body({
   }
   if (message.kind === "tool") {
     return (
-      <Tool className="mb-0 border-hairline bg-canvas/40">
+      <Tool
+        id={message.version !== null ? `atoms-v${message.version}` : undefined}
+        className="mb-0 scroll-mt-4 border-hairline bg-canvas/40"
+      >
         <ToolHeader
           type={`tool-${message.name}`}
           title={TOOL_TITLES[message.name] ?? message.name}

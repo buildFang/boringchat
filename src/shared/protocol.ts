@@ -46,7 +46,7 @@ export interface UploadInput {
 export type LaneMessage =
   | { kind: "user"; at: number; text: string; images: ImageRef[] }
   | { kind: "assistant"; at: number; text: string; streaming: boolean }
-  | { kind: "tool"; at: number; name: string; summary: string; ok: boolean }
+  | { kind: "tool"; at: number; name: string; summary: string; ok: boolean; version: number | null }
   | { kind: "thinking"; at: number; text: string }
   | { kind: "notice"; at: number; text: string };
 
@@ -72,6 +72,16 @@ export interface Review {
   verdict: "pass" | "revise";
   notes: string[];
 }
+
+/** 某一版产物当时的施工图：风格、tokens、需求。切版本时按它展示。 */
+export type Plan = {
+  style: StyleId;
+  fontKeys: FontKey[];
+  tokens: string;
+  signature: string;
+  briefTitle: string;
+  briefItems: string[];
+};
 
 export interface ArtifactInfo {
   version: number;

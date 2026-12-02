@@ -70,3 +70,8 @@ time	decision	why	evidence	outcome
 2026-12-03T05:00	分组单位改成「角色一次运行」	逐条按时间交错会把一个角色的话被别人插断	buildRuns：用户消息切段，段内消息归一个块	实测单轮 5 块：user1 producer2 art3 eng3 critic2
 2026-12-03T05:05	块间按首条消息时间排序	流水线本就串行，块顺序天然等于运行顺序	6 轮项目实测 30 块，每轮五块顺序一致	多轮读起来是一轮一轮往下走
 2026-12-03T05:10	角色名移到块顶并带运行指示	原来每条消息判断是否标名，逻辑绕且会漏	块顶一次，working 时旁边转圈	Body 只负责渲染单条消息
+2026-12-03T05:20	施工图转圈改看运行状态	原来靠 draft 是否存在判断，页面在完成后才打开就永远转	settled={!active}	实测完成后 .animate-spin 计数 0
+2026-12-03T05:25	版本 chip 两个 tab 都常驻	原来只在预览 tab 渲染，切施工图就没了	去掉 !showBuild 条件	实测两处都是 v5/v4/v3
+2026-12-03T05:30	每版存下当时的施工图	write_app 捕获 plan 进 artifact 与 previous	新增 /plan?v=N 路由，artifact 文档升 v2 带 migrate	旧记录补 plan:null，接口 200
+2026-12-03T05:35	点版本跳到对应对话	write_app 回执解析出 version，工具行挂 id=atoms-vN	实测点 v3 滚动 2953->1748，锚点居中并高亮	预览与施工图下都生效
+2026-12-03T05:40	发现一个项目 DO 无法重开	p-cqlv_KJ-prT5「做一个扫雷的变异版游戏」state/plan 都 500	pi.live 重放抛 PathError，Lifecycle recoveryLoop 每 3 秒重试	未动用户数据，待用户决定隔离或重置

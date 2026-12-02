@@ -11,8 +11,8 @@ import {
   ConversationScrollButton,
 } from "../components/ai-elements/conversation";
 import { STYLE_DIRECTIONS } from "../shared/styles";
-import type { Draft, StyleId, UploadInput } from "../shared/protocol";
-import { abortRun, previewUrl, sendMessage } from "./api";
+import type { Draft, Plan, StyleId, UploadInput } from "../shared/protocol";
+import { abortRun, getPlan, previewUrl, sendMessage } from "./api";
 import { useSession } from "./use-session";
 import { rememberVisit } from "./recent";
 import { cn } from "@/lib/utils";
@@ -41,6 +41,7 @@ export function Workbench({ projectId, navigate }: Props) {
   const latest = snapshot?.artifact?.version ?? 0;
   const draft = snapshot?.draft ?? null;
   const [lastDraft, setLastDraft] = useState<Draft | null>(null);
+  const [plan, setPlan] = useState<Plan | null>(null);
   useEffect(() => {
     if (draft !== null) setLastDraft(draft);
   }, [draft]);
@@ -74,7 +75,37 @@ export function Workbench({ projectId, navigate }: Props) {
     setVersion(0);
     setFollow(true);
     setLastDraft(null);
+    setPlan(null);
   }, [projectId]);
+
+  // 施工图按选中的版本取当时的方案，切版本就换一份。
+  useEffect(() => {
+    if (latest === 0) return;
+    let stale = false;
+    getPlan(projectId, version)
+      .then((result) => {
+        if (!stale) setPlan(result.plan);
+      })
+      .catch(() => {
+        if (!stale) setPlan(null);
+      });
+    return () => {
+      stale = true;
+    };
+  }, [projectId, version, latest]);
+
+  /** 点版本：选中它，并把对话滚到写出这一版的那一轮。 */
+  function pickVersion(next: number) {
+    setVersion(next);
+    setFollow(next === latest);
+    const anchor = document.getElementById(`atoms-v${next}`);
+    if (anchor === null) return;
+    anchor.scrollIntoView({ behavior: "smooth", block: "center" });
+    anchor.classList.remove("atoms-flash");
+    void anchor.offsetWidth;
+    anchor.classList.add("atoms-flash");
+    setTimeout(() => anchor.classList.remove("atoms-flash"), 1700);
+  }
 
   const showBuild = sheet === "build" || (sheet === "auto" && active && latest === 0);
   const canPreview = latest > 0 && version > 0;
@@ -254,15 +285,12 @@ export function Workbench({ projectId, navigate }: Props) {
             >
               施工图
             </button>
-            {!showBuild
-              ? (snapshot?.artifact?.versions ?? []).map((item) => (
+            {(snapshot?.artifact?.versions ?? []).map((item) => (
                   <button
                     key={item}
                     type="button"
-                    onClick={() => {
-                      setVersion(item);
-                      setFollow(item === latest);
-                    }}
+                    title={`看 v${item}，并跳到写出它的那一轮`}
+                    onClick={() => pickVersion(item)}
                     aria-pressed={version === item}
                     className={cn(
                       "rounded-full border px-3 py-1 font-mono text-[10px] tracking-[0.14em] transition-all duration-500 ease-mass",
@@ -271,8 +299,7 @@ export function Workbench({ projectId, navigate }: Props) {
                   >
                     v{item}
                   </button>
-                ))
-              : null}
+                ))}
             {canPreview && !showBuild ? (
               <a
                 href={previewUrl(projectId, version)}
@@ -303,7 +330,13 @@ export function Workbench({ projectId, navigate }: Props) {
                 </button>
               </div>
               {showBuild && snapshot !== null ? (
-                <BuildSheet snapshot={snapshot} draft={draft ?? lastDraft} settled={draft === null && lastDraft !== null} />
+                <BuildSheet
+                  snapshot={snapshot}
+                  draft={draft ?? lastDraft}
+                  settled={!active}
+                  plan={plan}
+                  version={version || latest}
+                />
               ) : canPreview ? (
                 <iframe
                   key={`${projectId}-${version}`}

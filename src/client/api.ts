@@ -1,4 +1,4 @@
-import type { Config, ProjectCard, Snapshot, StyleId, UploadInput } from "../shared/protocol";
+import type { Config, Plan, ProjectCard, Snapshot, StyleId, UploadInput } from "../shared/protocol";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -68,4 +68,8 @@ export function previewUrl(id: string, version: number): string {
 
 export function imageUrl(id: string, imageId: string): string {
   return `/api/projects/${id}/image/${imageId}`;
+}
+
+export function getPlan(id: string, version: number): Promise<{ version: number; plan: Plan | null }> {
+  return call(`/api/projects/${id}/plan${version > 0 ? `?v=${version}` : ""}`);
 }

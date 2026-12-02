@@ -26,6 +26,7 @@
 | `DELETE /api/projects/:id` | 无 | `{ deleted: true }` | owner；seed 拒绝 |
 | `GET /api/preview/:id` | 无 | `text/html`，查询参数 `v` 选版本 | 知道 id 即可 |
 | `GET /api/projects/:id/image/:imageId` | 无 | 图片字节，`immutable` 缓存 | 知道 id 即可 |
+| `GET /api/projects/:id/plan` | 无 | `{ version, plan }`，查询参数 `v` 选版本 | 知道 id 即可 |
 
 `Config.demo` 为 `true` 时首页显示「离线演示模式」说明，不显示模型名。
 
@@ -83,7 +84,7 @@ type Phase = "idle" | "brief" | "design" | "build" | "review" | "revise" | "done
 type LaneMessage =
   | { kind: "user"; at: number; text: string; images: ImageRef[] }
   | { kind: "assistant"; at: number; text: string; streaming: boolean }
-  | { kind: "tool"; at: number; name: string; summary: string; ok: boolean }
+  | { kind: "tool"; at: number; name: string; summary: string; ok: boolean; version: number | null }
   | { kind: "thinking"; at: number; text: string }
   | { kind: "notice"; at: number; text: string };
 
@@ -182,7 +183,7 @@ Pi 的表带 `pi_` 前缀。宿主文档与 Pi 共用一个 `DurableObjectSqlite
 | `atoms.meta` | `{ prompt, title, style: StyleId \| null, seed: boolean, createdAt }` |
 | `atoms.brief` | `{ title, items: string[] }` |
 | `atoms.design` | `{ style, fontKeys: FontKey[], tokens, signature }` |
-| `atoms.artifact` | `{ version, html, bytes, updatedAt, previous: { version, html, bytes, updatedAt }[] }` |
+| `atoms.artifact` | `{ version, html, bytes, updatedAt, plan, previous: { version, html, bytes, updatedAt, plan }[] }` |
 | `atoms.uploads` | `{ items: { id, mimeType, bytes, data, at }[] }`，最多留 8 张 |
 | `atoms.crew` | `{ sessions: Record<RoleId, number>, round, phase, review, failure, avoidStyles: StyleId[], requestedStyle, taskId: number }` |
 
@@ -242,3 +243,13 @@ shell 环境变量覆盖 `.env`。生产用 `void secret put`。
 `read_url` 工具给制作人与视觉总监。它用 Worker 的 `fetch` 抓页面，剥掉 script/style/svg/注释，转成纯文本，最多 20000 字符，12 秒超时，响应体只读前 900 KB。
 
 只放行公网 http(s)。`localhost`、`.local`、`.internal`、回环、私网段、链路本地元数据地址、带用户名密码的 URL 一律拒绝。这不是完整的 SSRF 防护：域名解析到私网地址仍可能绕过，线上要补 DNS 校验或走 Cloudflare Browser Rendering 的隔离出口。
+
+## 施工图按版本
+
+`write_app` 落库时把当时的风格、tokens、需求一起存进 `atoms.artifact.plan`，旧版本连方案一起进 `previous`。所以切到 v1 看到的是 v1 当时的施工图，不是最新那份。
+
+方案不进快照，按 `/api/projects/:id/plan?v=N` 单独取——tokens 有几 KB，塞进每 250 毫秒一帧的 SSE 不值得。
+
+`write_app` 的回执文本里带版本号，投影时解析成 `LaneMessage.version`。对话里那条工具调用因此有 `id="atoms-vN"` 锚点，点版本 chip 就滚到写出这一版的那一轮并高亮一下。
+
+`atoms.artifact` 升到 version 2，`migrate` 给旧记录补 `plan: null`，下游不会拿到 undefined。

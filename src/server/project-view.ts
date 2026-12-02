@@ -64,6 +64,7 @@ export function projectLane(role: RoleId, view: RoleView | undefined): Lane {
             name: part.name,
             summary: "调用中",
             ok: true,
+            version: null,
           });
         }
       }
@@ -75,6 +76,7 @@ export function projectLane(role: RoleId, view: RoleView | undefined): Lane {
       if (last !== undefined && last.kind === "tool") {
         last.summary = summary;
         last.ok = !message.isError;
+        last.version = versionOf(message.toolName, summary);
       } else {
         messages.push({
           kind: "tool",
@@ -82,6 +84,7 @@ export function projectLane(role: RoleId, view: RoleView | undefined): Lane {
           name: message.toolName,
           summary,
           ok: !message.isError,
+          version: versionOf(message.toolName, summary),
         });
       }
     }
@@ -104,7 +107,14 @@ export function projectLane(role: RoleId, view: RoleView | undefined): Lane {
     }
     for (const part of partial.content) {
       if (part.type === "toolCall") {
-        messages.push({ kind: "tool", at: partial.timestamp, name: part.name, summary: "正在写参数", ok: true });
+        messages.push({
+        kind: "tool",
+        at: partial.timestamp,
+        name: part.name,
+        summary: "正在写参数",
+        ok: true,
+        version: null,
+      });
       }
     }
   }
@@ -120,6 +130,7 @@ export function projectLane(role: RoleId, view: RoleView | undefined): Lane {
       name: slot.name,
       summary: slot.status === "running" ? (slot.output ?? "运行中") : "等待中",
       ok: true,
+      version: null,
     });
   }
   if (live?.runFailure !== undefined) {
@@ -140,6 +151,13 @@ export function projectLane(role: RoleId, view: RoleView | undefined): Lane {
           : "waiting";
 
   return { role, status, messages };
+}
+
+/** write_app 的回执里带版本号，用它把对话锚到某一版。 */
+function versionOf(tool: string, summary: string): number | null {
+  if (tool !== "write_app") return null;
+  const match = /v(\d+)/.exec(summary);
+  return match === null ? null : Number(match[1]);
 }
 
 /** 从正在流式输出的 write_app 参数里取出已写好的那部分 HTML。 */

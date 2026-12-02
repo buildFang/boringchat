@@ -157,11 +157,24 @@ const writeApp = defineTool<typeof AppParameters>({
     if (!checked.ok) return fail(checked.error);
 
     const design = await api.snapshot(DesignDoc, ROOT_CONVERSATION_ID, context);
+    const brief = await api.snapshot(BriefDoc, ROOT_CONVERSATION_ID, context);
     const fontKeys = design?.fontKeys ?? [];
     const injected = injectFonts(html.trim(), fontKeys);
     const injectedBytes = encoder.encode(injected).byteLength;
     const sizeCheck = validateInjected(injectedBytes);
     if (!sizeCheck.ok) return fail(sizeCheck.error);
+
+    const plan =
+      design === undefined || design.tokens === ""
+        ? null
+        : {
+            style: design.style,
+            fontKeys: design.fontKeys,
+            tokens: design.tokens,
+            signature: design.signature,
+            briefTitle: brief?.title ?? "",
+            briefItems: brief?.items ?? [],
+          };
 
     const now = Date.now();
     const version = await api.commit(async (tx) => {
@@ -173,6 +186,7 @@ const writeApp = defineTool<typeof AppParameters>({
             html: artifact.html,
             bytes: artifact.bytes,
             updatedAt: artifact.updatedAt,
+            plan: artifact.plan,
           },
           ...artifact.previous,
         ].slice(0, 2);
@@ -181,6 +195,7 @@ const writeApp = defineTool<typeof AppParameters>({
       artifact.html = injected;
       artifact.bytes = injectedBytes;
       artifact.updatedAt = now;
+      artifact.plan = plan;
       return artifact.version;
     }, context);
 
