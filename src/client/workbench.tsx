@@ -3,7 +3,7 @@ import { Composer } from "../components/composer";
 import { CrewRail } from "../components/crew-rail";
 import { BuildSheet } from "../components/build-sheet";
 import { LaneCard } from "../components/lane";
-import { StylePicker } from "../components/style-picker";
+import { StyleMenu } from "../components/style-menu";
 import { SplitHandle, useSplitRatio } from "../components/split";
 import {
   Conversation,
@@ -31,7 +31,6 @@ export function Workbench({ projectId, navigate }: Props) {
   const [style, setStyle] = useState<StyleId | null>(null);
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [askStyle, setAskStyle] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const startedAt = useRef<number | null>(null);
   const split = useSplitRatio("atoms.split");
@@ -92,8 +91,7 @@ export function Workbench({ projectId, navigate }: Props) {
       setFollow(true);
       setSheet("auto");
       setStyle(null);
-      setAskStyle(false);
-      refresh();
+        refresh();
     } catch (cause) {
       setNotice(cause instanceof Error ? cause.message : String(cause));
     } finally {
@@ -105,8 +103,34 @@ export function Workbench({ projectId, navigate }: Props) {
   async function restyle(next: StyleId | null) {
     setStyle(next);
     if (next === null || active || sending) return;
-    setAskStyle(false);
     await ask(`换成「${STYLE_DIRECTIONS[next].name}」风格重做一版，功能保持不变。`, [], next);
+  }
+
+  function composer(stacked: boolean) {
+    return (
+      <>
+        {notice !== null ? <p className="mb-1.5 px-1 text-[12px] text-alert">{notice}</p> : null}
+        <Composer
+        placeholder={
+          snapshot !== null && !snapshot.owned
+            ? "只读。追问一句会生成你自己的副本"
+            : "追一句，例如「改成深色，加一个休息倒计时」"
+        }
+        submitLabel="继续"
+        compact
+        stacked={stacked}
+        busy={active || sending}
+        onSubmit={(text, images) => void ask(text, images)}
+        trailing={
+          <StyleMenu
+            value={snapshot?.style ?? style}
+            disabled={active || sending}
+            onPick={(next) => void restyle(next)}
+          />
+        }
+        />
+      </>
+    );
   }
 
   const title = snapshot?.title ?? "加载中";
@@ -174,12 +198,12 @@ export function Workbench({ projectId, navigate }: Props) {
       >
         <div
           className={cn(
-            "min-h-0 min-w-0 flex-1 border-hairline lg:w-[var(--split)] lg:flex-none lg:shrink-0 lg:border-r",
-            focusPreview ? "lg:hidden" : "lg:block",
-            pane === "crew" ? "block" : "hidden",
+            "min-h-0 min-w-0 flex-1 flex-col border-hairline lg:w-[var(--split)] lg:flex-none lg:shrink-0 lg:border-r",
+            focusPreview ? "lg:hidden" : "lg:flex",
+            pane === "crew" ? "flex" : "hidden",
           )}
         >
-          <Conversation className="h-full">
+          <Conversation className="min-h-0 flex-1">
             <ConversationContent className="gap-3 p-4">
               {snapshot?.brief != null ? (
                 <div className="bezel">
@@ -227,6 +251,7 @@ export function Workbench({ projectId, navigate }: Props) {
             </ConversationContent>
             <ConversationScrollButton className="border-brass/50 bg-canvas/90 text-brass" />
           </Conversation>
+          <div className="hidden shrink-0 border-t border-hairline p-2.5 lg:block">{composer(true)}</div>
         </div>
 
         {focusPreview ? null : <SplitHandle handleProps={split.handleProps} onReset={split.reset} />}
@@ -341,43 +366,10 @@ export function Workbench({ projectId, navigate }: Props) {
         </section>
       </div>
 
-      <footer className="shrink-0 border-t border-hairline px-4 py-1.5 sm:px-5">
-        {notice !== null ? <p className="mb-2 text-[12.5px] text-alert">{notice}</p> : null}
-        {askStyle ? (
-          <div className="mb-2.5">
-            <p className="mb-2 font-mono text-[10px] tracking-[0.14em] text-muted uppercase">
-              {active ? "生成中，等这一轮结束再换" : "点一个风格，立刻用它重做一版"}
-            </p>
-            <StylePicker value={style} onChange={(next) => void restyle(next)} compact />
-          </div>
-        ) : null}
-        <div className="flex items-end gap-3">
-          <div className="min-w-0 flex-1">
-            <Composer
-              placeholder={
-                snapshot !== null && !snapshot.owned
-                  ? "这是别人的项目，只读。追问一句会生成你自己的副本"
-                  : "追一句，例如「改成深色，加一个休息倒计时」"
-              }
-              submitLabel="继续"
-              compact
-              busy={active || sending}
-              onSubmit={(text, images) => void ask(text, images)}
-            />
-          </div>
-          <button
-            type="button"
-            onClick={() => setAskStyle((value) => !value)}
-            aria-pressed={askStyle}
-            className={cn(
-              "shrink-0 rounded-full border px-3 py-1.5 font-mono text-[10px] tracking-[0.16em] uppercase transition-all duration-500 ease-mass active:scale-[0.97]",
-              askStyle ? "border-brass/60 text-brass" : "border-hairline text-muted hover:text-ink",
-            )}
-          >
-            换风格
-          </button>
-        </div>
-      </footer>
+      <footer className="shrink-0 border-t border-hairline px-3 py-1.5 lg:hidden">{composer(true)}</footer>
+      {focusPreview ? (
+        <footer className="hidden shrink-0 border-t border-hairline px-4 py-1.5 lg:block">{composer(false)}</footer>
+      ) : null}
     </div>
   );
 }

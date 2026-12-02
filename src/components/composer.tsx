@@ -1,4 +1,4 @@
-import { useRef, useState, type ClipboardEvent, type DragEvent, type FormEvent } from "react";
+import { useId, useRef, useState, type ClipboardEvent, type DragEvent, type FormEvent, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import type { UploadInput } from "../shared/protocol";
 
@@ -43,6 +43,10 @@ interface Props {
   allowImages?: boolean;
   /** 紧凑模式：单行起步、随内容长高，用在寸土寸金的工作台底部。 */
   compact?: boolean;
+  /** 窄列布局：输入框在上，动作行在下。 */
+  stacked?: boolean;
+  /** 动作行左侧的附加控件，例如风格菜单。 */
+  trailing?: ReactNode;
   onSubmit: (text: string, images: UploadInput[]) => void;
   hint?: string;
 }
@@ -55,6 +59,8 @@ export function Composer({
   autoFocus = false,
   allowImages = true,
   compact = false,
+  stacked = false,
+  trailing,
   onSubmit,
   hint,
 }: Props) {
@@ -63,6 +69,7 @@ export function Composer({
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const fileInput = useRef<HTMLInputElement | null>(null);
+  const inputId = useId();
 
   async function addFiles(files: File[]) {
     setError(null);
@@ -163,14 +170,18 @@ export function Composer({
 
         <div
           className={cn(
-            compact ? "flex flex-row items-end gap-2" : "flex flex-col gap-3 sm:flex-row sm:items-end",
+            stacked
+              ? "flex flex-col gap-2"
+              : compact
+                ? "flex flex-row items-end gap-2"
+                : "flex flex-col gap-3 sm:flex-row sm:items-end",
           )}
         >
-          <label className="sr-only" htmlFor="composer-input">
+          <label className="sr-only" htmlFor={inputId}>
             {placeholder}
           </label>
           <textarea
-            id="composer-input"
+            id={inputId}
             value={text}
             autoFocus={autoFocus}
             onChange={(event) => setText(event.target.value)}
@@ -193,7 +204,8 @@ export function Composer({
               element.style.height = `${Math.min(104, element.scrollHeight)}px`;
             }}
           />
-          <div className="flex shrink-0 items-center gap-2">
+          <div className={cn("flex items-center gap-2", stacked ? "w-full" : "shrink-0")}>
+            {trailing}
             {allowImages ? (
               <>
                 <input
@@ -232,6 +244,7 @@ export function Composer({
               className={cn(
                 "group flex items-center gap-3 rounded-full bg-ink text-[14px] font-medium text-canvas",
                 compact ? "py-1 pr-1 pl-4" : "py-2.5 pr-2.5 pl-6",
+                stacked && "ml-auto",
                 "transition-all duration-700 ease-mass active:scale-[0.98]",
                 "disabled:cursor-not-allowed disabled:bg-raised disabled:text-muted",
               )}

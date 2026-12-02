@@ -57,3 +57,8 @@ time	decision	why	evidence	outcome
 2026-12-03T03:40	窄屏流水线只留一行摘要	四个 chip 在 390px 下换三行，把预览挤没	sm:hidden 摘要 + hidden sm:flex 全量	移动端顶部回到 56px
 2026-12-03T03:45	纵向 flex 下预览段必须 flex-1	lg:flex-1 在移动端不生效，预览按内容收缩	实测漏掉时 390x844 iframe 只有 150px	改成 flex-1 后 611px
 2026-12-03T03:50	加专注预览开关	有时只想看成品	工具条按钮收起对话区	实测预览宽度 1404px
+2026-12-03T04:00	输入框移进左侧对话列	输入属于对话，横贯全屏的底部条白占预览高度	左列 flex-col：Conversation flex-1 + 输入框 shrink-0	桌面底部条消失，iframe 712 -> 781
+2026-12-03T04:05	Composer 加 stacked 与 trailing	窄列里横排放不下输入框加三个按钮	stacked 上下两行，trailing 放风格菜单	34% 分栏下布局正常
+2026-12-03T04:10	换风格改成 popover 菜单	原来是展开一片选择器，占竖向空间且不像控件	shadcn popover，按钮带当前色板与名字	实测点新粗野立刻 fork 并开跑
+2026-12-03T04:15	专注预览时输入框回底部横条	收起对话区会把输入框一起收走	focusPreview 条件渲染第二个 footer	实测 1404px 全宽且输入框可用
+2026-12-03T04:20	Composer 的 id 改 useId	桌面与移动两个实例同 id，label 指错	useId 生成唯一 id	重复 id 消除
