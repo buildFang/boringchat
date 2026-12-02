@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { Composer } from "../components/composer";
 import { CrewRail } from "../components/crew-rail";
 import { BuildSheet } from "../components/build-sheet";
-import { LaneCard } from "../components/lane";
+import { ChatThread } from "../components/chat-thread";
 import { StyleMenu } from "../components/style-menu";
 import { SplitHandle, useSplitRatio } from "../components/split";
 import {
@@ -204,49 +204,10 @@ export function Workbench({ projectId, navigate }: Props) {
           )}
         >
           <Conversation className="min-h-0 flex-1">
-            <ConversationContent className="gap-3 p-4">
-              {snapshot?.brief != null ? (
-                <div className="bezel">
-                  <div className="bezel-core p-4">
-                    <p className="eyebrow">需求清单</p>
-                    <ol className="mt-2.5 space-y-1.5">
-                      {snapshot.brief.items.map((item, index) => (
-                        <li key={item} className="flex gap-2.5 text-[12.5px] leading-relaxed text-ink/85">
-                          <span className="font-mono text-[10px] text-brass">{String(index + 1).padStart(2, "0")}</span>
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ol>
-                  </div>
-                </div>
-              ) : null}
-
-              {lanes.map((lane) => (
-                <LaneCard key={lane.role} lane={lane} projectId={projectId} />
-              ))}
-
-              {snapshot?.review != null ? (
-                <div className="bezel">
-                  <div className="bezel-core p-4">
-                    <p className="eyebrow">评审结论 · {snapshot.review.verdict === "pass" ? "通过" : "返修"}</p>
-                    <ul className="mt-2 space-y-1.5">
-                      {snapshot.review.notes.map((note) => (
-                        <li key={note} className="text-[12.5px] leading-relaxed text-ink/85">
-                          {note}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              ) : null}
-
-              {snapshot?.failure != null ? (
-                <p className="rounded-2xl border border-alert/40 bg-alert/10 px-4 py-3 text-[12.5px] text-alert">
-                  {snapshot.failure}
-                </p>
-              ) : null}
+            <ConversationContent className="gap-3 px-4 py-4">
+              {snapshot !== null ? <ChatThread snapshot={snapshot} projectId={projectId} /> : null}
               {error !== null ? (
-                <p className="rounded-2xl border border-alert/40 bg-alert/10 px-4 py-3 text-[12.5px] text-alert">{error}</p>
+                <p className="rounded-xl border border-alert/40 bg-alert/10 px-3 py-2 text-[12px] text-alert">{error}</p>
               ) : null}
             </ConversationContent>
             <ConversationScrollButton className="border-brass/50 bg-canvas/90 text-brass" />

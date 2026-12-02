@@ -113,6 +113,7 @@ iframe 用 `sandbox="allow-scripts allow-forms allow-pointer-lock"`，不含 `al
 AI 交互组件用 shadcn 的 AI Elements（`https://registry.ai-sdk.dev/{name}.json`），copy-in 到 `src/components/ai-elements/`：
 
 - `Conversation` 管左栏滚动，底层是 `use-stick-to-bottom`，替掉手写的粘底逻辑
+- `Message` 排版一条对话（用户右对齐气泡，角色左对齐正文）。原版裁到 Message / MessageContent / MessageResponse 三件，分支切换与动作条用不到，连带去掉 button-group 与 tooltip 两个依赖
 - `Reasoning` 显示思考，流式时展开、结束后自动收起
 - `Tool` 显示工具调用的状态徽章与输出
 - `Loader` 与 `Shimmer` 标出「正在动」
@@ -161,3 +162,13 @@ AI 交互组件用 shadcn 的 AI Elements（`https://registry.ai-sdk.dev/{name}.
 工具条右侧的「专注预览」开关收起整个对话区，预览独占全宽（实测 1404 px）。这时输入框回到底部横条，否则收起对话区会把它一起收走。窄屏没有分栏，输入框常驻底部横条，两个 tab 下都在。
 
 换风格是输入框动作行里的一个弹出菜单（shadcn popover），按钮上带当前风格的色板与名字。展开是六个方向的兩列色板，点一个立刻提交重做，菜单随即关闭。它不再是「先展开一片选择器、再等你去提交」的两步动作。
+
+## 左栏是一条对话，不是四张卡
+
+四个角色仍然是四个独立的 Pi conversation，但界面把它们按时间合成**一条对话流**。谁在说话由消息上方的一行角色名标出，同一个人连说几句只标一次。用户的话右对齐成气泡，角色的话左对齐走正文。
+
+角色之间的内部指令（「按需求清单写 HTML」这类）不进聊天，只留用户真正说过的话。否则一轮会冒出四条一模一样的气泡。
+
+需求清单、design tokens、评审意见不再是顶部的独立卡片，而是挂在对应的工具调用里：展开「提交需求清单」看到编号清单，展开「提交风格与 tokens」看到标志性细节与完整 tokens，展开「提交验收结论」看到逐条意见。产物本身在右边，不在对话里重复。
+
+底部一行「X 正在工作」标出当前是谁在动，配合顶部的四步流水线，一处看进度、一处看内容。

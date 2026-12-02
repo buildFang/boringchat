@@ -62,3 +62,8 @@ time	decision	why	evidence	outcome
 2026-12-03T04:10	换风格改成 popover 菜单	原来是展开一片选择器，占竖向空间且不像控件	shadcn popover，按钮带当前色板与名字	实测点新粗野立刻 fork 并开跑
 2026-12-03T04:15	专注预览时输入框回底部横条	收起对话区会把输入框一起收走	focusPreview 条件渲染第二个 footer	实测 1404px 全宽且输入框可用
 2026-12-03T04:20	Composer 的 id 改 useId	桌面与移动两个实例同 id，label 指错	useId 生成唯一 id	重复 id 消除
+2026-12-03T04:30	左栏改一条对话流	四张卡片是并排的状态面板，不是对话；用户要 chat 模式	merge() 按 at 合并四条泳道	实测四个角色名按序出现，用户气泡右对齐
+2026-12-03T04:35	角色内部指令不进聊天	每轮四条「按需求清单写 HTML」会刷屏	只保留 producer 泳道的 user 消息	对话只剩用户真正说的话
+2026-12-03T04:40	需求/tokens/评审挂进工具调用	顶部三张独立卡片与对话重复	ToolBody 按工具名渲染结构化内容	卡片消失，内容仍在，展开即见
+2026-12-03T04:45	Message 组件裁到三件	原版分支切换与动作条用不到，还拖 button-group 与 tooltip	ai-elements/message.tsx 注释写明裁剪	少两个 radix 依赖
+2026-12-03T04:50	用户气泡后重新标角色名	用户消息也来自 producer 泳道，导致其后不显示「制作人」	showHeader 增加 previous.kind === user 判断	实测四个角色名全部出现
