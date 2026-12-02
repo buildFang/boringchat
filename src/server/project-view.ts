@@ -1,5 +1,5 @@
 import type { EntryRecord, LiveState } from "@earendil-works/pi-durable";
-import type { Lane, LaneMessage, RoleId } from "../shared/protocol";
+import type { Draft, Lane, LaneMessage, RoleId } from "../shared/protocol";
 
 export interface RoleView {
   entries: readonly EntryRecord[];
@@ -125,4 +125,21 @@ export function projectLane(role: RoleId, view: RoleView | undefined): Lane {
           : "waiting";
 
   return { role, status, messages };
+}
+
+/** 从正在流式输出的 write_app 参数里取出已写好的那部分 HTML。 */
+export function projectDraft(view: RoleView | undefined): Draft | null {
+  const partial = view?.live?.generation?.message;
+  if (partial === undefined) return null;
+  for (const part of partial.content) {
+    if (part.type !== "toolCall" || part.name !== "write_app") continue;
+    const html = typeof part.arguments.html === "string" ? part.arguments.html : "";
+    if (html.length === 0) continue;
+    return {
+      bytes: new TextEncoder().encode(html).byteLength,
+      tail: html.slice(-1600),
+      lines: html.split("\n").length,
+    };
+  }
+  return null;
 }

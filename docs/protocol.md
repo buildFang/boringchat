@@ -108,6 +108,7 @@ interface Snapshot {
   artifact: { version: number; bytes: number; updatedAt: number; versions: number[] } | null;
   failure: string | null;
   modelReady: boolean;
+  draft: { bytes: number; tail: string; lines: number } | null;
 }
 
 interface ProjectCard {
@@ -129,7 +130,9 @@ interface Config {
 }
 ```
 
-`Snapshot` 不含 HTML。iframe 从 `/api/preview/:id?v=N` 单独取。
+`Snapshot` 不含完整 HTML。iframe 从 `/api/preview/:id?v=N` 单独取。
+
+`draft` 是工程师正在写的 `write_app` 参数的增量解析结果：pi-ai 的 `StreamingJsonParser` 边流边解析工具参数，所以 `arguments.html` 会随写随长。只带字节数、行数与最后 1600 字符，预览区据此显示实时代码流。
 
 ## D1
 

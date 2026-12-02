@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { EntryRecord, LiveState } from "@earendil-works/pi-durable";
-import { projectLane } from "../src/server/project-view";
+import { projectDraft, projectLane } from "../src/server/project-view";
 
 /** 测试夹具：只填投影用得到的字段，其余由 Pi 在真实运行时补齐。 */
 function fixture(entries: unknown[], live?: unknown) {
@@ -94,4 +94,71 @@ test("过长的工具摘要被截断", () => {
   const summary = tool?.kind === "tool" ? tool.summary : "";
   assert.ok(summary.length <= 241);
   assert.ok(summary.endsWith("…"));
+});
+test("正在写 write_app 时投影出实时代码流", () => {
+  const html = "<!doctype html>\n<html>\n<body>hello";
+  const lane = projectDraft(
+    fixture([], {
+      generation: {
+        attempt: 1,
+        message: {
+          role: "assistant",
+          timestamp: 9,
+          content: [{ type: "toolCall", id: "c1", name: "write_app", arguments: { html } }],
+        },
+      },
+    }),
+  );
+  assert.notEqual(lane, null);
+  assert.equal(lane?.lines, 3);
+  assert.equal(lane?.tail, html);
+  assert.equal(lane?.bytes, new TextEncoder().encode(html).byteLength);
+});
+
+test("还没有 HTML 参数时不投影代码流", () => {
+  assert.equal(projectDraft(undefined), null);
+  assert.equal(
+    projectDraft(
+      fixture([], {
+        generation: {
+          attempt: 1,
+          message: { role: "assistant", timestamp: 1, content: [{ type: "text", text: "想一想" }] },
+        },
+      }),
+    ),
+    null,
+  );
+  assert.equal(
+    projectDraft(
+      fixture([], {
+        generation: {
+          attempt: 1,
+          message: {
+            role: "assistant",
+            timestamp: 1,
+            content: [{ type: "toolCall", id: "c1", name: "write_app", arguments: {} }],
+          },
+        },
+      }),
+    ),
+    null,
+  );
+});
+
+test("超过 1600 字符只留尾部", () => {
+  const html = "x".repeat(5000);
+  const draft = projectDraft(
+    fixture([], {
+      generation: {
+        attempt: 1,
+        message: {
+          role: "assistant",
+          timestamp: 1,
+          content: [{ type: "toolCall", id: "c1", name: "write_app", arguments: { html } }],
+        },
+      },
+    }),
+  );
+  assert.equal(draft?.tail.length, 1600);
+  assert.equal(draft?.bytes, 5000);
 });

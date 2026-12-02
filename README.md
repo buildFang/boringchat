@@ -86,11 +86,12 @@ pnpm exec void deploy --platform cloudflare
 
 已验证：
 
-- `pnpm test` 35 项全过，`pnpm typecheck`、`pnpm lint`、`pnpm build` 全绿，零 warning。
+- `pnpm test` 38 项全过，`pnpm typecheck`、`pnpm lint`、`pnpm build` 全绿，零 warning。
 - **真实模型端到端跑通。** 端点 `https://open.bigmodel.cn/api/anthropic`，模型 `glm-5.3-flash`，走 `anthropic-messages`。输入「做个番茄钟，专注 25 分钟休息 5 分钟，到点提醒我」并指定瑞士工业风格：制作人写出 8 条需求，视觉总监给出 Archivo Black + JetBrains Mono 与完整色值，工程师写出 93.7 KB 单文件应用，评审员逐条判定后 pass。浏览器实测点开始秒数从 25:00 走到 24:57，点暂停停住，零外部请求。
 - 离线演示模式下，四个角色依次调用 `write_brief`、`write_design`、`write_app`、`write_review`，产物落进 Durable Object，评审给 pass。
 - 四种应用 × 六种风格共 24 组产物全部通过 `validateApp`，注入字体后仍在上限内。
 - 浏览器实测：示例应用点开始秒数走、点暂停秒数停；追问生成 v2 并可切回 v1；对示例追问 fork 出自己的副本而原示例不变；刷新后版本与四条泳道历史都在；删除后 preview 与 state 都返回 404；换个 cookie 访问别人的项目返回 404；预览页单独打开能跑，零外部请求。
+- 生成中的界面实测：顶部四步流水线显示当前步骤与已用秒数；施工图实时显示正在写的 HTML（实测到 6.9 KB / 235 行时截图确认）；产物落库后自动切回预览。
 
 已知限制：
 
@@ -103,7 +104,7 @@ pnpm exec void deploy --platform cloudflare
 | 层 | 选型 |
 |---|---|
 | 全栈框架 | `void@1.12.2`，Vite 8，目标 Cloudflare Workers |
-| 前端 | React 19、Tailwind v4、shadcn 风格的 copy-in 组件、cult-ui 的 `dynamic-island` |
+| 前端 | React 19、Tailwind v4、shadcn/ui 基础件、shadcn **AI Elements**（Conversation / Reasoning / Tool / Loader / Shimmer） |
 | Agent 层 | `agents@0.34.1` 的 `PiHarness` + `Lifecycle` |
 | Agent 内核 | `@earendil-works/pi-durable` / `pi-ai` / `pi-schema` / `chord`，锁 `~1.6.1` |
 | 存储 | Durable Object SQLite 存转录与产物，D1 存项目索引 |

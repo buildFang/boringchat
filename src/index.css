@@ -16,6 +16,25 @@
   --font-sans: "DM Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   --font-mono: "JetBrains Mono", "PingFang SC", "Hiragino Sans GB", monospace;
 
+  /* shadcn / AI Elements 用的语义色，映射到本项目的暗色调色板 */
+  --color-background: #0b0b0c;
+  --color-foreground: #ededea;
+  --color-card: #131315;
+  --color-card-foreground: #ededea;
+  --color-popover: #131315;
+  --color-popover-foreground: #ededea;
+  --color-primary: #ededea;
+  --color-primary-foreground: #0b0b0c;
+  --color-secondary: #1a1a1d;
+  --color-secondary-foreground: #ededea;
+  --color-muted-foreground: #8d8d86;
+  --color-accent: #1a1a1d;
+  --color-accent-foreground: #ededea;
+  --color-destructive: #e0644f;
+  --color-border: #2a2a2e;
+  --color-input: #2a2a2e;
+  --color-ring: #c8a96a;
+
   --ease-mass: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -85,6 +104,11 @@
     opacity: 0.035;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
   }
+}
+
+@keyframes sweep {
+  0% { transform: translateX(-100%); }
+  60%, 100% { transform: translateX(100%); }
 }
 
 @media (prefers-reduced-motion: reduce) {

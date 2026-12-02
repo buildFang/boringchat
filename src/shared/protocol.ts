@@ -69,6 +69,13 @@ export interface ArtifactInfo {
   versions: number[];
 }
 
+/** 工程师正在写的那份 HTML：字节数与尾部片段，供预览区实时显示。 */
+export interface Draft {
+  bytes: number;
+  tail: string;
+  lines: number;
+}
+
 export interface Snapshot {
   projectId: string;
   title: string;
@@ -85,6 +92,7 @@ export interface Snapshot {
   artifact: ArtifactInfo | null;
   failure: string | null;
   modelReady: boolean;
+  draft: Draft | null;
 }
 
 export interface ProjectCard {

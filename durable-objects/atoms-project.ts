@@ -22,7 +22,7 @@ import { CrewExtension, CrewTask } from "../src/server/crew-task";
 import { ROLE_EXTENSIONS } from "../src/server/extensions";
 import { setupModels } from "../src/server/models";
 import { decodeConversationId, decodeTaskId } from "../src/server/ids";
-import { projectLane, type RoleView } from "../src/server/project-view";
+import { projectDraft, projectLane, type RoleView } from "../src/server/project-view";
 
 const context = BACKGROUND_CONTEXT;
 
@@ -188,6 +188,7 @@ class AtomsProjectObject extends DurableObject<ProjectEnv> {
       pi.snapshot(ArtifactDoc, ROOT_CONVERSATION_ID, context),
     ]);
 
+    let draft: ReturnType<typeof projectDraft> = null;
     const lanes = await Promise.all(
       ROLE_IDS.map(async (role) => {
         const conversationId = decodeConversationId(crew?.sessions[role] ?? 0);
@@ -197,6 +198,7 @@ class AtomsProjectObject extends DurableObject<ProjectEnv> {
           pi.snapshot(LiveDoc, conversationId, context),
         ]);
         const view: RoleView = { entries, live };
+        if (role === "engineer") draft = projectDraft(view);
         return projectLane(role, view);
       }),
     );
@@ -227,6 +229,7 @@ class AtomsProjectObject extends DurableObject<ProjectEnv> {
       artifact: info,
       failure: crew?.failure ?? null,
       modelReady: this.setup.ready,
+      draft,
     };
   }
 

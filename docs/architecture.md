@@ -107,3 +107,18 @@ iframe 用 `sandbox="allow-scripts allow-forms allow-pointer-lock"`，不含 `al
 写非自己的项目时 fork 出副本，原项目不动。示例走的是同一条路。
 
 为什么还要 localStorage 的「最近打开」：画廊按 cookie 过滤是对的，但同一台机器上的不同浏览器、不同工具各有一个 cookie。只靠画廊，用户在别处开过的页面就找不回来。最近打开记的是 id 与标题，配合读能力 URL，任何开过的页面都能从首页点回去。
+
+## 生成中的界面
+
+AI 交互组件用 shadcn 的 AI Elements（`https://registry.ai-sdk.dev/{name}.json`），copy-in 到 `src/components/ai-elements/`：
+
+- `Conversation` 管左栏滚动，底层是 `use-stick-to-bottom`，替掉手写的粘底逻辑
+- `Reasoning` 显示思考，流式时展开、结束后自动收起
+- `Tool` 显示工具调用的状态徽章与输出
+- `Loader` 与 `Shimmer` 标出「正在动」
+
+两处适配写在代码注释里：`CodeBlock` 用等宽 `pre` 而不是 shiki，产物是 HTML 与 JSON，高亮收益不抵体积；Markdown 渲染按需加载，首屏不为 unified 管线买单（首包 477 KB / gzip 155 KB，而不是 999 KB / 311 KB）。
+
+进度有两层。顶部 `CrewRail` 是四步流水线：需求 → 风格 → 代码 → 验收，当前步骤带 Loader、Shimmer 与已用秒数，右侧给出 `n / 4`。左栏每条泳道自己再报一次状态。
+
+预览区在生成时不是一块静止空态，而是「施工图」：按选定风格上色的骨架、标志性细节、需求前四条，右边是实时代码流。代码流来自 pi-ai 的 `StreamingJsonParser`：它边流边解析 `write_app` 的参数，所以 `arguments.html` 随写随长，服务端把字节数、行数与尾部 1600 字符投影成 `Snapshot.draft`。产物落库后自动切回预览，代码流留作回顾。
