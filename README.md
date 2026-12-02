@@ -86,7 +86,7 @@ pnpm exec void deploy --platform cloudflare
 
 已验证：
 
-- `pnpm test` 38 项全过，`pnpm typecheck`、`pnpm lint`、`pnpm build` 全绿，零 warning。
+- `pnpm test` 45 项全过，`pnpm typecheck`、`pnpm lint`、`pnpm build` 全绿，零 warning。
 - **真实模型端到端跑通。** 端点 `https://open.bigmodel.cn/api/anthropic`，模型 `glm-5.3-flash`，走 `anthropic-messages`。输入「做个番茄钟，专注 25 分钟休息 5 分钟，到点提醒我」并指定瑞士工业风格：制作人写出 8 条需求，视觉总监给出 Archivo Black + JetBrains Mono 与完整色值，工程师写出 93.7 KB 单文件应用，评审员逐条判定后 pass。浏览器实测点开始秒数从 25:00 走到 24:57，点暂停停住，零外部请求。
 - 离线演示模式下，四个角色依次调用 `write_brief`、`write_design`、`write_app`、`write_review`，产物落进 Durable Object，评审给 pass。
 - 四种应用 × 六种风格共 24 组产物全部通过 `validateApp`，注入字体后仍在上限内。
@@ -98,6 +98,14 @@ pnpm exec void deploy --platform cloudflare
 - **一次生成约 9 分钟**，几乎全花在工程师的思考上。`glm-5.3-flash` 始终思考，且这个端点不遵守 `thinking.budget_tokens`（实测给 2048 预算仍思考 16000 字以上）。已经把输出上限提到 65536 让它写得完，并在工程师提示词里要求少空想。同一端点上 `glm-4.7` 与 `glm-4.6` 也可用，换模型是缩短等待最直接的办法。泳道里能看到实时思考，等待不是黑箱。
 - 线上 Cloudflare 部署未做，需要 `void cloudflare login` 的浏览器授权。
 - 驱逐恢复未验证。本地 workerd 不驱逐对象，这条只有线上才算数。
+
+## 能做什么
+
+- 一句话生成，四个角色分工，产物当场能点
+- 追问改稿，版本可回看；点一个风格立刻用它重做一版
+- **带参考图**：粘贴、拖入或选文件，客户端压到长边 1024 再传，模型看图定配色与布局
+- **读参考链接**：输入里带公开网页链接，制作人与视觉总监先 `read_url` 读它再动手
+- 左右分栏可拖拽调节，比例记在本地；施工图在写代码时显示实时代码流
 
 ## 技术栈
 

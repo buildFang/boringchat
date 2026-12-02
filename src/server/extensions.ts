@@ -11,6 +11,7 @@ import { STYLE_DIRECTIONS } from "../shared/styles";
 import { ArtifactDoc, BriefDoc, CrewDoc, DesignDoc, MetaDoc } from "./docs";
 import { injectFonts } from "./fonts";
 import { formatKilobytes, validateApp, validateInjected } from "./validate-app";
+import { readUrl } from "./read-url";
 
 const encoder = new TextEncoder();
 
@@ -62,11 +63,45 @@ const ReviewParameters = obj({
   }),
 });
 
+const UrlParameters = obj({
+  url: str({ description: "要读的公网 http(s) 链接" }),
+});
+
+const readUrlTool = defineTool<typeof UrlParameters>({
+  name: "read_url",
+  description: "抓一个公开网页并返回纯文本。用户给了参考链接时先读它，再动手。",
+  parameters: UrlParameters,
+  replay: "safe",
+  async execute({ url }) {
+    const result = await readUrl(url);
+    if (!result.ok) return fail(result.error);
+    const head = `${result.url}${result.title ? `\n标题：${result.title}` : ""}${result.truncated ? "\n（正文过长，已截断）" : ""}\n\n`;
+    return text(head + result.text);
+  },
+});
+
 const writeBrief = defineTool<typeof BriefParameters>({
   name: "write_brief",
   description: "提交需求清单。4 到 8 条，每条描述一个可判定的行为。",
   parameters: BriefParameters,
   replay: "safe",
+  // 模型常把清单写成 {text:"…"} 而不是字符串。校验前先修一次，省一轮返工。
+  prepareArguments(args) {
+    if (args === null || typeof args !== "object") return args as never;
+    const record = args as { title?: unknown; items?: unknown };
+    if (!Array.isArray(record.items)) return args as never;
+    const items = record.items.map((item) => {
+      if (typeof item === "string") return item;
+      if (item !== null && typeof item === "object") {
+        const fields = item as Record<string, unknown>;
+        for (const key of ["text", "item", "description", "requirement", "content"]) {
+          if (typeof fields[key] === "string") return fields[key];
+        }
+      }
+      return item;
+    });
+    return { ...record, items } as never;
+  },
   async execute({ title, items }, api, context) {
     await api.commit(async (tx) => {
       const brief = await tx.doc(BriefDoc, ROOT_CONVERSATION_ID);
@@ -240,9 +275,9 @@ export function createRoleExtension(role: RoleId): Extension {
 
   const tools =
     role === "producer"
-      ? [writeBrief]
+      ? [readUrlTool, writeBrief]
       : role === "art-director"
-        ? [writeDesign]
+        ? [readUrlTool, writeDesign]
         : role === "engineer"
           ? [readApp, writeApp]
           : [readApp, writeReview];

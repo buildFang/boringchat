@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Composer } from "../components/composer";
 import { StylePicker } from "../components/style-picker";
 import { STYLE_DIRECTIONS } from "../shared/styles";
-import type { Config, ProjectCard, StyleId } from "../shared/protocol";
+import type { Config, ProjectCard, StyleId, UploadInput } from "../shared/protocol";
 import { createProject, deleteProject, getConfig, listProjects, previewUrl } from "./api";
 import { forgetVisit, readRecent, type RecentEntry } from "./recent";
 
@@ -28,11 +28,11 @@ export function Home({ navigate }: Props) {
       .catch(() => setCards([]));
   }, []);
 
-  async function start(prompt: string) {
+  async function start(prompt: string, images: UploadInput[] = []) {
     setBusy(true);
     setError(null);
     try {
-      const created = await createProject(prompt, style);
+      const created = await createProject(prompt, style, images);
       navigate(`/w/${created.id}`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
@@ -73,7 +73,7 @@ export function Home({ navigate }: Props) {
               submitLabel="开始生成"
               busy={busy}
               onSubmit={start}
-              hint="⌘ + Enter 提交"
+              hint="⌘ + Enter 提交 · 可粘贴或拖入参考图 · 贴链接会去读那个网页"
             />
           </div>
 

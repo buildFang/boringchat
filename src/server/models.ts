@@ -42,7 +42,7 @@ function compatProvider(baseUrl: string, apiKey: string, modelId: string, api: W
     api,
     provider: COMPAT_PROVIDER_ID,
     baseUrl,
-    input: ["text"],
+    input: ["text", "image"],
     // Anthropic wire 上必须显式给出思考预算。不给的话端点按自己的默认放开思考，
     // 一次生成能思考十几分钟。pi 的 low 档对应 2048 token 预算。
     reasoning: api === "anthropic-messages",

@@ -1,4 +1,4 @@
-import type { Config, ProjectCard, Snapshot, StyleId } from "../shared/protocol";
+import type { Config, ProjectCard, Snapshot, StyleId, UploadInput } from "../shared/protocol";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -33,16 +33,25 @@ export function listProjects(): Promise<{ projects: ProjectCard[] }> {
   return call("/api/projects");
 }
 
-export function createProject(prompt: string, style: StyleId | null): Promise<{ id: string; started: boolean; reason: string | null }> {
-  return call("/api/projects", { method: "POST", body: JSON.stringify({ prompt, style }) });
+export function createProject(
+  prompt: string,
+  style: StyleId | null,
+  images: UploadInput[] = [],
+): Promise<{ id: string; started: boolean; reason: string | null }> {
+  return call("/api/projects", { method: "POST", body: JSON.stringify({ prompt, style, images }) });
 }
 
 export function getState(id: string): Promise<Snapshot> {
   return call<Snapshot>(`/api/projects/${id}/state`);
 }
 
-export function sendMessage(id: string, text: string, style: StyleId | null): Promise<{ accepted: boolean; id: string }> {
-  return call(`/api/projects/${id}/messages`, { method: "POST", body: JSON.stringify({ text, style }) });
+export function sendMessage(
+  id: string,
+  text: string,
+  style: StyleId | null,
+  images: UploadInput[] = [],
+): Promise<{ accepted: boolean; id: string }> {
+  return call(`/api/projects/${id}/messages`, { method: "POST", body: JSON.stringify({ text, style, images }) });
 }
 
 export function abortRun(id: string): Promise<{ aborted: boolean }> {
@@ -55,4 +64,8 @@ export function deleteProject(id: string): Promise<{ deleted: boolean }> {
 
 export function previewUrl(id: string, version: number): string {
   return version > 0 ? `/api/preview/${id}?v=${version}` : `/api/preview/${id}`;
+}
+
+export function imageUrl(id: string, imageId: string): string {
+  return `/api/projects/${id}/image/${imageId}`;
 }

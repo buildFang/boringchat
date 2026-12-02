@@ -41,6 +41,18 @@ export type ReviewDoc = {
   notes: string[];
 };
 
+export type UploadItem = {
+  id: string;
+  mimeType: string;
+  bytes: number;
+  data: string;
+  at: number;
+};
+
+export type UploadsDoc = {
+  items: UploadItem[];
+};
+
 export type CrewDoc = {
   /** 0 表示这个角色还没有会话。 */
   sessions: { producer: number; "art-director": number; engineer: number; critic: number };
@@ -91,6 +103,16 @@ export const ArtifactDoc = defineDoc<ArtifactDoc>({
   fork: "initial",
   checkpointWhen: () => false,
   initial: () => ({ version: 0, html: "", bytes: 0, updatedAt: 0, previous: [] }),
+});
+
+export const UploadsDoc = defineDoc<UploadsDoc>({
+  kind: "atoms.uploads",
+  version: 1,
+  scope: "conversation",
+  history: "latest",
+  fork: "initial",
+  checkpointWhen: () => false,
+  initial: () => ({ items: [] }),
 });
 
 export const CrewDoc = defineDoc<CrewDoc>({

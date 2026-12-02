@@ -1,5 +1,5 @@
 import type { EntryRecord, LiveState } from "@earendil-works/pi-durable";
-import type { Draft, Lane, LaneMessage, RoleId } from "../shared/protocol";
+import type { Draft, ImageRef, Lane, LaneMessage, RoleId } from "../shared/protocol";
 
 export interface RoleView {
   entries: readonly EntryRecord[];
@@ -18,6 +18,18 @@ function textOf(content: unknown): string {
     .join("");
 }
 
+/** 上传的图片记在 entry.data 里，快照只带 id，不带 base64。 */
+function imagesOf(data: unknown): ImageRef[] {
+  if (data === null || typeof data !== "object") return [];
+  const list = (data as { images?: unknown }).images;
+  if (!Array.isArray(list)) return [];
+  return list.flatMap((item) => {
+    if (item === null || typeof item !== "object") return [];
+    const { id, mimeType } = item as { id?: unknown; mimeType?: unknown };
+    return typeof id === "string" && typeof mimeType === "string" ? [{ id, mimeType }] : [];
+  });
+}
+
 function summaryOf(content: unknown): string {
   const text = textOf(content).trim();
   return text.length > 240 ? `${text.slice(0, 240)}…` : text;
@@ -33,7 +45,10 @@ export function projectLane(role: RoleId, view: RoleView | undefined): Lane {
     if (message === undefined) continue;
     if (message.role === "user") {
       const text = textOf(message.content);
-      if (text !== "") messages.push({ kind: "user", at: message.timestamp, text });
+      const images = imagesOf(entry.data);
+      if (text !== "" || images.length > 0) {
+        messages.push({ kind: "user", at: message.timestamp, text, images });
+      }
       continue;
     }
     if (message.role === "assistant") {

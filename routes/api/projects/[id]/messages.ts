@@ -4,6 +4,7 @@ import { projects } from "../../../../db/schema";
 import { AtomsProject } from "../../../../durable-objects/atoms-project";
 import { access, ensureOwner, problem } from "../../../../src/server/http";
 import { forkProject } from "../../../../src/server/fork";
+import { parseUploads } from "../../../../src/server/uploads";
 import { isStyleId, type StyleId } from "../../../../src/shared/protocol";
 
 export const POST = defineHandler(async (c) => {
@@ -17,6 +18,9 @@ export const POST = defineHandler(async (c) => {
     return problem(c, 400, "text 必须是 1 到 400 个字符。");
   }
 
+  const parsed = parseUploads("images" in body ? body.images : undefined);
+  if (!parsed.ok) return problem(c, 400, parsed.error);
+
   const found = await access(c, id, owner);
   if (found === null) return problem(c, 404, "项目不存在。");
 
@@ -28,7 +32,7 @@ export const POST = defineHandler(async (c) => {
   }
 
   const chosen: StyleId | null = isStyleId(style) ? style : null;
-  const result = await AtomsProject.get(target).submit(text.trim(), chosen);
+  const result = await AtomsProject.get(target).submit(text.trim(), chosen, parsed.images);
   if (!result.accepted) {
     if (result.reason === "no_model") return problem(c, 503, "模型未配置。设置 ATOMS_MODEL_BASE_URL、ATOMS_MODEL_API_KEY 与 ATOMS_MODEL。");
     return problem(c, 409, "机组正在跑上一轮，等它结束再提交。");

@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { Markdown } from "./markdown";
 import type { ToolUIPart } from "ai";
 import { ROLE_TITLES, type Lane, type LaneMessage } from "../shared/protocol";
+import { imageUrl } from "../client/api";
 
 const TOOL_TITLES: Record<string, string> = {
   write_brief: "提交需求清单",
@@ -30,7 +31,7 @@ const STATUS_TEXT = {
   failed: "失败",
 } as const;
 
-export function LaneCard({ lane }: { lane: Lane }) {
+export function LaneCard({ lane, projectId }: { lane: Lane; projectId: string }) {
   const working = lane.status === "working";
   return (
     <section
@@ -109,9 +110,31 @@ export function LaneCard({ lane }: { lane: Lane }) {
 
             if (message.kind === "user") {
               return (
-                <p key={key} className="border-l-2 border-brass/50 pl-3 text-[12.5px] leading-relaxed text-muted">
-                  {message.text}
-                </p>
+                <div key={key} className="border-l-2 border-brass/50 pl-3">
+                  {message.text !== "" ? (
+                    <p className="text-[12.5px] leading-relaxed text-muted">{message.text}</p>
+                  ) : null}
+                  {message.images.length > 0 ? (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {message.images.map((image) => (
+                        <a
+                          key={image.id}
+                          href={imageUrl(projectId, image.id)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="block"
+                        >
+                          <img
+                            src={imageUrl(projectId, image.id)}
+                            alt="参考图"
+                            loading="lazy"
+                            className="h-12 w-12 rounded-md border border-hairline object-cover transition-transform duration-500 ease-mass hover:scale-105"
+                          />
+                        </a>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
               );
             }
 

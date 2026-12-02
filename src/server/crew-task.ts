@@ -10,7 +10,7 @@ import {
 import type { Context } from "@earendil-works/chord/context";
 import type { RoleId, StyleId } from "../shared/protocol";
 import { ROLE_INSTRUCTIONS, ROLE_MAX_TURNS } from "../shared/roles";
-import { CrewDoc, MetaDoc } from "./docs";
+import { CrewDoc, MetaDoc, UploadsDoc } from "./docs";
 import { decodeConversationId } from "./ids";
 import { ROLE_EXTENSIONS } from "./extensions";
 
@@ -20,6 +20,7 @@ export interface CrewInput {
   requestedStyle: StyleId | null;
   avoidStyles: StyleId[];
   model: { provider: string; modelId: string } | null;
+  imageIds: string[];
 }
 
 export type CrewState =
@@ -92,6 +93,45 @@ async function ask(
   return { ok: true, text: "" };
 }
 
+/** 首轮把用户原话与参考图一起交给制作人；追问轮只带文字。 */
+async function askWithImages(runtime: Runtime, task: Running, context: Context) {
+  const ids = task.input.imageIds;
+  if (ids.length === 0) return ask(runtime, task, "producer", task.input.prompt, context);
+
+  const uploads = await runtime.snapshot(UploadsDoc, ROOT_CONVERSATION_ID, context);
+  const picked = ids
+    .map((id) => uploads?.items.find((item) => item.id === id))
+    .filter((item): item is NonNullable<typeof item> => item !== undefined);
+  if (picked.length === 0) return ask(runtime, task, "producer", task.input.prompt, context);
+
+  const id = await ensureSession(runtime, "producer", task.input, context);
+  const handle = await runtime.conversation(id, context);
+  if (handle === undefined) return { ok: false as const, error: "制作人会话不存在。" };
+
+  const content = [
+    { type: "text" as const, text: task.input.prompt },
+    ...picked.map((item) => ({ type: "image" as const, data: item.data, mimeType: item.mimeType })),
+  ];
+  const requestId = `${task.input.round}:producer:${task.state.checkpoint.attempt}`;
+  const submission = await handle.submit(
+    {
+      type: "input",
+      content,
+      requestId,
+      entry: {
+        kind: "atoms.user",
+        data: { images: picked.map((item) => ({ id: item.id, mimeType: item.mimeType })) },
+      },
+    },
+    context,
+  );
+  const settled = await submission.wait(context);
+  if (settled.status !== "done") {
+    return { ok: false as const, error: `角色 producer 没有给出回答（${settled.reason ?? "unknown"}）。` };
+  }
+  return { ok: true as const, text: "" };
+}
+
 async function advance(
   runtime: Runtime,
   next: CrewState,
@@ -124,7 +164,7 @@ export const CrewTask = defineTask<CrewInput, CrewState, null>({
         return undefined;
       }, context);
 
-      const result = await ask(runtime, task, "producer", task.input.prompt, context);
+      const result = await askWithImages(runtime, task, context);
       if (!result.ok) return fail(runtime, result.error, context);
       await advance(runtime, { phase: "design", attempt: task.state.checkpoint.attempt }, context);
     },

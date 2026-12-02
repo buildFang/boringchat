@@ -42,3 +42,11 @@ time	decision	why	evidence	outcome
 2026-12-03T02:00	实时代码流来自 pi-ai 的增量 JSON 解析	StreamingJsonParser 边流边解析工具参数，arguments.html 随写随长	streaming-json.d.ts；projectDraft 投影	实测 6.9 KB / 235 行时截图确认，单测 3 条
 2026-12-03T02:05	写完后代码流留作回顾	draft 变 null 会让施工图右半空掉	lastDraft 客户端保留 + settled 标记	切回施工图仍能看到这一轮写了什么
 2026-12-03T02:10	移除 cult-ui dynamic-island	四步流水线已经覆盖它的职责，放在施工图工具条里还会溢出变形	截图里黑色胶囊溢出	删掉 phase-island 与 dynamic-island
+2026-12-03T02:30	先探测可行性再动手	用户要求先看在 CF 基础设施上能否实现	纯色图与左右双色图三轮探测	glm-5.3-flash 正确读出「左半红色，右半蓝色」，视觉可用
+2026-12-03T02:35	参考图走 DO 文档而不是 R2	客户端压到长边 1024 后 base64 不大，少一个资源	atoms.uploads 最多 8 张	要留原图再开 inference.bindings.storage
+2026-12-03T02:40	快照只带 ImageRef，图片单独路由	SSE 每 250ms 一帧，带 base64 会撑爆	/api/projects/:id/image/:imageId + immutable	缩略图刷新后仍在
+2026-12-03T02:45	read_url 用 Worker fetch 而不是 Browser Rendering	只要正文，剥标签就够，不引入浏览器配额	实测制作人与视觉总监都读到 example.com 正文	SSRF 只挡字面私网地址，DNS 绕过写进文档
+2026-12-03T02:50	write_brief 加 prepareArguments 纠偏	模型把 items 写成 {text:"…"} 对象，校验失败浪费一轮	实测报错后模型自己重写成功	校验前先把对象取成字符串
+2026-12-03T02:55	换风格改成点即生效	原来只展开选择器，不提交就没反应，用户以为坏了	restyle() 直接提交「换成 X 风格重做一版」	实测点终端 CRT 立刻 fork 并开跑
+2026-12-03T03:00	左右分栏可拖拽	useSplitRatio + role=separator，localStorage 记忆	实测 490->790px，键盘 -2%，双击复位，刷新保留	24%-68% 夹取，移动端退回双 tab
+2026-12-03T03:05	施工图宽度跳动修掉	grid 子项 min-width:auto 被长代码行撑开	min-w-0 + code w-max + 计数器定宽 tabular-nums	12 秒 10 次采样列宽恒为 [272,272]

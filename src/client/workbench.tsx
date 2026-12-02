@@ -1,16 +1,17 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Composer } from "../components/composer";
 import { CrewRail } from "../components/crew-rail";
 import { BuildSheet } from "../components/build-sheet";
 import { LaneCard } from "../components/lane";
 import { StylePicker } from "../components/style-picker";
+import { SplitHandle, useSplitRatio } from "../components/split";
 import {
   Conversation,
   ConversationContent,
   ConversationScrollButton,
 } from "../components/ai-elements/conversation";
 import { STYLE_DIRECTIONS } from "../shared/styles";
-import type { Draft, StyleId } from "../shared/protocol";
+import type { Draft, StyleId, UploadInput } from "../shared/protocol";
 import { abortRun, previewUrl, sendMessage } from "./api";
 import { useSession } from "./use-session";
 import { rememberVisit } from "./recent";
@@ -33,6 +34,7 @@ export function Workbench({ projectId, navigate }: Props) {
   const [askStyle, setAskStyle] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const startedAt = useRef<number | null>(null);
+  const split = useSplitRatio("atoms.split");
 
   const phase = snapshot?.phase ?? "idle";
   const active = phase !== "idle" && phase !== "done" && phase !== "failed";
@@ -77,11 +79,11 @@ export function Workbench({ projectId, navigate }: Props) {
   const showBuild = sheet === "build" || (sheet === "auto" && active && latest === 0);
   const canPreview = latest > 0 && version > 0;
 
-  async function ask(text: string) {
+  async function ask(text: string, images: UploadInput[] = [], override: StyleId | null = style) {
     setSending(true);
     setNotice(null);
     try {
-      const result = await sendMessage(projectId, text, style);
+      const result = await sendMessage(projectId, text, override, images);
       if (result.id !== projectId) {
         navigate(`/w/${result.id}`);
         return;
@@ -96,6 +98,14 @@ export function Workbench({ projectId, navigate }: Props) {
     } finally {
       setSending(false);
     }
+  }
+
+  /** 点一个风格立刻重做一版，不用再去输入框提交。 */
+  async function restyle(next: StyleId | null) {
+    setStyle(next);
+    if (next === null || active || sending) return;
+    setAskStyle(false);
+    await ask(`换成「${STYLE_DIRECTIONS[next].name}」风格重做一版，功能保持不变。`, [], next);
   }
 
   const title = snapshot?.title ?? "加载中";
@@ -158,8 +168,17 @@ export function Workbench({ projectId, navigate }: Props) {
         ))}
       </div>
 
-      <div className="grid min-h-0 flex-1 lg:grid-cols-[400px_1fr]">
-        <div className={cn("min-h-0 border-hairline lg:block lg:border-r", pane === "crew" ? "block" : "hidden")}>
+      <div
+        ref={split.container}
+        style={{ "--split": `${split.ratio}%` } as CSSProperties}
+        className="flex min-h-0 flex-1 flex-col lg:flex-row"
+      >
+        <div
+          className={cn(
+            "min-h-0 min-w-0 border-hairline lg:block lg:w-[var(--split)] lg:shrink-0 lg:border-r",
+            pane === "crew" ? "block" : "hidden",
+          )}
+        >
           <Conversation className="h-full">
             <ConversationContent className="gap-3 p-4">
               {snapshot?.brief != null ? (
@@ -179,7 +198,7 @@ export function Workbench({ projectId, navigate }: Props) {
               ) : null}
 
               {lanes.map((lane) => (
-                <LaneCard key={lane.role} lane={lane} />
+                <LaneCard key={lane.role} lane={lane} projectId={projectId} />
               ))}
 
               {snapshot?.review != null ? (
@@ -210,7 +229,14 @@ export function Workbench({ projectId, navigate }: Props) {
           </Conversation>
         </div>
 
-        <section className={cn("min-h-0 flex-col p-4 lg:flex", pane === "preview" ? "flex" : "hidden")}>
+        <SplitHandle handleProps={split.handleProps} onReset={split.reset} />
+
+        <section
+          className={cn(
+            "min-h-0 min-w-0 flex-col p-4 lg:flex lg:flex-1",
+            pane === "preview" ? "flex" : "hidden",
+          )}
+        >
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -312,7 +338,10 @@ export function Workbench({ projectId, navigate }: Props) {
         ) : null}
         {askStyle ? (
           <div className="mb-2.5">
-            <StylePicker value={style} onChange={setStyle} compact />
+            <p className="mb-2 font-mono text-[10px] tracking-[0.14em] text-muted uppercase">
+              {active ? "生成中，等这一轮结束再换" : "点一个风格，立刻用它重做一版"}
+            </p>
+            <StylePicker value={style} onChange={(next) => void restyle(next)} compact />
           </div>
         ) : null}
         <div className="flex items-end gap-3">
@@ -325,7 +354,7 @@ export function Workbench({ projectId, navigate }: Props) {
               }
               submitLabel="继续"
               busy={active || sending}
-              onSubmit={ask}
+              onSubmit={(text, images) => void ask(text, images)}
             />
           </div>
           <button

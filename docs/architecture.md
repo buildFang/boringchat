@@ -122,3 +122,22 @@ AI 交互组件用 shadcn 的 AI Elements（`https://registry.ai-sdk.dev/{name}.
 进度有两层。顶部 `CrewRail` 是四步流水线：需求 → 风格 → 代码 → 验收，当前步骤带 Loader、Shimmer 与已用秒数，右侧给出 `n / 4`。左栏每条泳道自己再报一次状态。
 
 预览区在生成时不是一块静止空态，而是「施工图」：按选定风格上色的骨架、标志性细节、需求前四条，右边是实时代码流。代码流来自 pi-ai 的 `StreamingJsonParser`：它边流边解析 `write_app` 的参数，所以 `arguments.html` 随写随长，服务端把字节数、行数与尾部 1600 字符投影成 `Snapshot.draft`。产物落库后自动切回预览，代码流留作回顾。
+
+## 用了哪些 Cloudflare 能力
+
+| 能力 | 用在哪 |
+|---|---|
+| Durable Object SQLite | 四个角色的转录、产物、需求、设计、参考图，全在一个对象的库里 |
+| D1 | 项目索引与归属 |
+| Worker 出网 fetch | `read_url` 抓参考网页 |
+| AI Gateway（可选） | 生产接模型，凭证由 Gateway 持有 |
+
+参考图没有走 R2：客户端先压到长边 1024，压完的 base64 直接进 DO 的文档，够用且少一个资源。要保留原图或放开体积上限时再上 R2，`inference.bindings.storage` 打开即可。
+
+网页抓取没有用 Browser Rendering：`read_url` 只要正文，`fetch` + 剥标签就够，不引入浏览器绑定的配额与冷启动。要读依赖 JS 渲染的页面时再换 `agents/browser` 的 `browserTool`。
+
+## 左右分栏
+
+对话区与预览区的比例记在 localStorage 的 `atoms.split`，默认 34%，可拖到 24% 到 68%。分隔条是 `role="separator"`，左右方向键调 2%，Home 复位，双击也复位。768px 以下退回「机组 / 预览」双 tab。
+
+施工图的两列都带 `min-w-0`，代码块里的 `code` 用 `w-max min-w-full`，字节计数器固定最小宽度加 `tabular-nums`。这三处一起保证写代码时列宽不抖：实测 12 秒内 10 次采样，两列宽度始终是同一个值。

@@ -18,13 +18,14 @@
 |---|---|---|---|
 | `GET /api/config` | 无 | `Config` | 无 |
 | `GET /api/projects` | 无 | `{ projects: ProjectCard[] }` | 只返回本 cookie 的项目与全部 seed |
-| `POST /api/projects` | `{ prompt: string, style?: StyleId }` | `{ id: string }` | `prompt` 长度 2 到 400 |
+| `POST /api/projects` | `{ prompt: string, style?: StyleId, images?: UploadInput[] }` | `{ id: string }` | `prompt` 长度 2 到 400 |
 | `GET /api/projects/:id/state` | 无 | `Snapshot` | 知道 id 即可 |
 | `GET /api/projects/:id/events` | 无 | SSE，事件名 `snapshot`，数据是 `Snapshot` | 知道 id 即可 |
-| `POST /api/projects/:id/messages` | `{ text: string, style?: StyleId }` | `{ accepted: true, id }` | 非 owner 先 fork |
+| `POST /api/projects/:id/messages` | `{ text: string, style?: StyleId, images?: UploadInput[] }` | `{ accepted: true, id }` | 非 owner 先 fork |
 | `POST /api/projects/:id/abort` | 无 | `{ aborted: true }` | owner |
 | `DELETE /api/projects/:id` | 无 | `{ deleted: true }` | owner；seed 拒绝 |
 | `GET /api/preview/:id` | 无 | `text/html`，查询参数 `v` 选版本 | 知道 id 即可 |
+| `GET /api/projects/:id/image/:imageId` | 无 | 图片字节，`immutable` 缓存 | 知道 id 即可 |
 
 `Config.demo` 为 `true` 时首页显示「离线演示模式」说明，不显示模型名。
 
@@ -80,7 +81,7 @@ type FontKey = "display-heavy" | "editorial-serif" | "grotesk" | "body-sans" | "
 type Phase = "idle" | "brief" | "design" | "build" | "review" | "revise" | "done" | "failed";
 
 type LaneMessage =
-  | { kind: "user"; at: number; text: string }
+  | { kind: "user"; at: number; text: string; images: ImageRef[] }
   | { kind: "assistant"; at: number; text: string; streaming: boolean }
   | { kind: "tool"; at: number; name: string; summary: string; ok: boolean }
   | { kind: "thinking"; at: number; text: string }
@@ -182,6 +183,7 @@ Pi 的表带 `pi_` 前缀。宿主文档与 Pi 共用一个 `DurableObjectSqlite
 | `atoms.brief` | `{ title, items: string[] }` |
 | `atoms.design` | `{ style, fontKeys: FontKey[], tokens, signature }` |
 | `atoms.artifact` | `{ version, html, bytes, updatedAt, previous: { version, html, bytes, updatedAt }[] }` |
+| `atoms.uploads` | `{ items: { id, mimeType, bytes, data, at }[] }`，最多留 8 张 |
 | `atoms.crew` | `{ sessions: Record<RoleId, number>, round, phase, review, failure, avoidStyles: StyleId[], requestedStyle, taskId: number }` |
 
 `previous` 最多保留 2 个历史版本，超出丢弃最旧的。
@@ -224,3 +226,19 @@ checkpoint：`{ phase: "brief" | "design" | "build" | "review" | "revise" | "don
 离线演示模式只替换模型这一段。会话、工具、校验、Durable Object 存储走的都是真实路径，产物由 `src/server/app-kit.ts` 的四种模板按选定风格渲染。
 
 shell 环境变量覆盖 `.env`。生产用 `void secret put`。
+
+## 参考图
+
+客户端先把图压到长边 1024、base64 不超过 600000 字符，再随消息提交。服务端 `parseUploads` 兜底校验类型、数量（一次最多 3 张）、体积与 base64 合法性。
+
+图片存进 `atoms.uploads` 文档（Durable Object SQLite），只留最近 8 张。提交给制作人时按 pi 的 `ImageContent` 拼进 user 消息，并用 `entry: { kind: "atoms.user", data: { images } }` 标注来源。
+
+快照只带 `ImageRef`（id 与 mimeType），不带 base64，否则每 250 毫秒一帧的 SSE 会被图片撑爆。缩略图按 id 从 `/api/projects/:id/image/:imageId` 单独取，响应带 `immutable` 缓存。
+
+模型侧要求 `input: ["text", "image"]`。Anthropic wire 上 pi-ai 会把 `ImageContent` 转成 `image.source.base64`。
+
+## 读链接
+
+`read_url` 工具给制作人与视觉总监。它用 Worker 的 `fetch` 抓页面，剥掉 script/style/svg/注释，转成纯文本，最多 20000 字符，12 秒超时，响应体只读前 900 KB。
+
+只放行公网 http(s)。`localhost`、`.local`、`.internal`、回环、私网段、链路本地元数据地址、带用户名密码的 URL 一律拒绝。这不是完整的 SSRF 防护：域名解析到私网地址仍可能绕过，线上要补 DNS 校验或走 Cloudflare Browser Rendering 的隔离出口。

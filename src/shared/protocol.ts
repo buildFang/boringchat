@@ -32,8 +32,19 @@ export const PHASES = [
 ] as const;
 export type Phase = (typeof PHASES)[number];
 
+/** 聊天里带的参考图。数据不进快照，按 id 从 /api/projects/:id/image/:imageId 取。 */
+export interface ImageRef {
+  id: string;
+  mimeType: string;
+}
+
+export interface UploadInput {
+  mimeType: string;
+  data: string;
+}
+
 export type LaneMessage =
-  | { kind: "user"; at: number; text: string }
+  | { kind: "user"; at: number; text: string; images: ImageRef[] }
   | { kind: "assistant"; at: number; text: string; streaming: boolean }
   | { kind: "tool"; at: number; name: string; summary: string; ok: boolean }
   | { kind: "thinking"; at: number; text: string }

@@ -16,8 +16,9 @@ import {
   type Phase,
   type Snapshot,
   type StyleId,
+  type UploadInput,
 } from "../src/shared/protocol";
-import { ArtifactDoc, BriefDoc, CrewDoc, DesignDoc, MetaDoc } from "../src/server/docs";
+import { ArtifactDoc, BriefDoc, CrewDoc, DesignDoc, MetaDoc, UploadsDoc } from "../src/server/docs";
 import { CrewExtension, CrewTask } from "../src/server/crew-task";
 import { ROLE_EXTENSIONS } from "../src/server/extensions";
 import { setupModels } from "../src/server/models";
@@ -125,7 +126,7 @@ class AtomsProjectObject extends DurableObject<ProjectEnv> {
     }, context);
   }
 
-  async submit(text: string, requestedStyle: StyleId | null): Promise<SubmitResult> {
+  async submit(text: string, requestedStyle: StyleId | null, images: UploadInput[] = []): Promise<SubmitResult> {
     await this.lifecycle.start();
     if (!this.setup.ready) return { accepted: false, reason: "no_model" };
 
@@ -138,6 +139,19 @@ class AtomsProjectObject extends DurableObject<ProjectEnv> {
     const round = (crew?.round ?? -1) + 1;
     const avoidStyles = crew?.avoidStyles ?? [];
 
+    const imageIds = images.length === 0 ? [] : await pi.commit(async (tx) => {
+      const uploads = await tx.doc(UploadsDoc, ROOT_CONVERSATION_ID);
+      const added = images.map((image, index) => ({
+        id: `u${Date.now().toString(36)}-${index}`,
+        mimeType: image.mimeType,
+        bytes: Math.round((image.data.length * 3) / 4),
+        data: image.data,
+        at: Date.now(),
+      }));
+      uploads.items = [...uploads.items, ...added].slice(-8);
+      return added.map((item) => item.id);
+    }, context);
+
     // 兜底闹钟：任务提交后对象若被驱逐，闹钟把它叫醒。
     await this.ctx.storage.setAlarm(Date.now() + 15_000);
 
@@ -145,7 +159,7 @@ class AtomsProjectObject extends DurableObject<ProjectEnv> {
       const doc = await tx.doc(CrewDoc, ROOT_CONVERSATION_ID);
       const id = await tx.createTask(
         CrewTask,
-        { prompt: text, round, requestedStyle, avoidStyles, model: this.setup.ref },
+        { prompt: text, round, requestedStyle, avoidStyles, model: this.setup.ref, imageIds },
         { ownership: { kind: "conversation" }, conversationId: ROOT_CONVERSATION_ID },
       );
       doc.taskId = id;
@@ -256,6 +270,14 @@ class AtomsProjectObject extends DurableObject<ProjectEnv> {
       updatedAt: artifact?.updatedAt ?? meta?.createdAt ?? 0,
       style: design?.tokens ? design.style : (meta?.style ?? null),
     };
+  }
+
+  async image(imageId: string): Promise<{ mimeType: string; data: string } | null> {
+    await this.lifecycle.start();
+    const pi = await this.harness.pi();
+    const uploads = await pi.snapshot(UploadsDoc, ROOT_CONVERSATION_ID, context);
+    const found = uploads?.items.find((item) => item.id === imageId);
+    return found === undefined ? null : { mimeType: found.mimeType, data: found.data };
   }
 
   async wipe(): Promise<void> {

@@ -5,6 +5,7 @@ import { projects } from "../../../db/schema";
 import { AtomsProject } from "../../../durable-objects/atoms-project";
 import { ensureOwner, problem } from "../../../src/server/http";
 import { SEEDS } from "../../../src/server/seeds";
+import { parseUploads } from "../../../src/server/uploads";
 import { isStyleId, type ProjectCard, type StyleId } from "../../../src/shared/protocol";
 
 export const GET = defineHandler(async (c) => {
@@ -56,6 +57,9 @@ export const POST = defineHandler(async (c) => {
     return problem(c, 400, "style 不是合法的风格方向 id。");
   }
 
+  const parsed = parseUploads("images" in body ? body.images : undefined);
+  if (!parsed.ok) return problem(c, 400, parsed.error);
+
   const id = `p-${nanoid(12)}`;
   const now = Date.now();
   const chosen: StyleId | null = isStyleId(style) ? style : null;
@@ -74,6 +78,6 @@ export const POST = defineHandler(async (c) => {
     updatedAt: now,
   });
 
-  const result = await AtomsProject.get(id).submit(prompt.trim(), chosen);
+  const result = await AtomsProject.get(id).submit(prompt.trim(), chosen, parsed.images);
   return c.json({ id, started: result.accepted, reason: result.reason ?? null });
 });

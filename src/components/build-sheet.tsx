@@ -89,14 +89,14 @@ export function BuildSheet({ snapshot, draft, settled }: Props) {
           </span>
         ) : null}
         {draft !== null ? (
-          <span className="ml-auto font-mono text-[10px] tracking-[0.14em] text-brass tabular-nums">
+          <span className="ml-auto min-w-[132px] text-right font-mono text-[10px] tracking-[0.14em] text-brass tabular-nums">
             {(draft.bytes / 1024).toFixed(1)} KB · {draft.lines} 行
           </span>
         ) : null}
       </div>
 
-      <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[1fr_1fr]">
-        <div className="flex flex-col gap-3">
+      <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-3">
           <Skeleton palette={palette} />
           {snapshot.design !== null ? (
             <div className="rounded-xl border border-hairline bg-canvas/50 p-3">
@@ -121,12 +121,12 @@ export function BuildSheet({ snapshot, draft, settled }: Props) {
           ) : null}
         </div>
 
-        <div className="flex min-h-0 flex-col">
+        <div className="flex min-h-0 min-w-0 flex-col">
           {draft !== null ? (
             <CodeBlock
               code={draft.tail}
               language={settled ? "html · 已写入" : "html · 正在写"}
-              className="min-h-0 flex-1 [&_pre]:max-h-none [&_pre]:h-full"
+              className="min-h-0 min-w-0 flex-1 [&_pre]:max-h-none [&_pre]:h-full [&_pre]:whitespace-pre [&_code]:block [&_code]:w-max [&_code]:min-w-full"
             />
           ) : (
             <div className="flex h-full min-h-[200px] flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-hairline px-6 text-center">
