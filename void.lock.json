@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "source": {},
+  "resolved": {
+    "durable_objects": {
+      "bindings": [
+        {
+          "name": "ATOMS_PROJECT",
+          "class_name": "AtomsProjectDurableObject"
+        }
+      ]
+    },
+    "migrations": [
+      {
+        "tag": "void-durable-atoms-project-v1",
+        "new_sqlite_classes": [
+          "AtomsProjectDurableObject"
+        ]
+      }
+    ]
+  },
+  "text": "{\n  \"durable_objects\": {\n    \"bindings\": [\n      {\n        \"name\": \"ATOMS_PROJECT\",\n        \"class_name\": \"AtomsProjectDurableObject\"\n      }\n    ]\n  },\n  \"migrations\": [\n    {\n      \"tag\": \"void-durable-atoms-project-v1\",\n      \"new_sqlite_classes\": [\n        \"AtomsProjectDurableObject\"\n      ]\n    }\n  ]\n}\n"
+}

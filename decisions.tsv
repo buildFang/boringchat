@@ -1,0 +1,32 @@
+time	decision	why	evidence	outcome
+2026-12-02T22:40	核实 void/agents/pi 的真实能力再动手	三个包都随包发布一手文档，记忆里的 API 不可靠	node_modules/void/docs, node_modules/agents/docs/harnesses/pi.md, pi-durable/README.md	确认 defineDurableObject 支持原生类，PiHarness 跑在 DO SQLite 上
+2026-12-02T22:45	pi 四件套锁 ~1.6.1 而不是最新 1.7.0	agents@0.34.1 的 peer 范围是 ~1.6.1，Pi 存储格式不向下兼容	npm view agents@0.34.1 peerDependencies	安装成功，无 peer 冲突
+2026-12-02T22:50	形状 B：一个项目一个 DO，每个角色一个 Pi conversation	形状 A 共用一条转录，角色只是标签，评审会被过程带偏	docs/architecture.md	四条泳道各自可 watch，评审只拿到需求/设计/产物
+2026-12-02T22:52	用 SSE 而不是 Void 的 .ws.ts	.ws.ts 会另开一个 DO，连接与生成分家，要跨对象传订阅回调	node_modules/void/docs/guide/sse.md	一条 EventSource，断线自动重连，客户端零增量合并
+2026-12-02T22:55	机组用 defineTask 而不是 DO 里的 await 链	Pi 的 wake 只覆盖 Pi 任务，裸 await 链在驱逐后丢失	pi-durable README「Persist and Resume」	任务状态进 checkpoint，requestId 让重跑找到同一次提交
+2026-12-02T23:00	字体由脚本生成 data URI 注入，不用打包器 ?inline	开发与生产要拿到同一份字节，且产物零外链	scripts/build-fonts.mjs, src/server/font-data.ts	186 KB 字体数据，产物注入后仍在上限内
+2026-12-02T23:05	文档先行：六份文档定稿后才写实现	用户明确要求；契约先钉死，代码实现文档	docs/*.md, README.md, AGENTS.md	protocol/generation 与 shared/server 代码逐条对齐
+2026-12-02T23:10	hono 锁 4.13.19，drizzle 算子从 void/db 导入	装 4.13.23 出现两份类型，c 传不进工具函数；drizzle 同理	tsc 报 GET_MATCH_RESULT 缺失与 never 参数	改完全绿
+2026-12-02T23:12	Pi 的数字 ID 用解码器过边界	Id 是 number 品牌，文档里存 JSON 数字，不能直接 as	src/server/ids.ts	decodeConversationId / decodeTaskId 校验后返回品牌类型
+2026-12-02T23:15	CrewTask 必须装进一个 extension 的 tasks	只 install 角色 extension 时任务不被调度，phase 停在 brief	首次运行 round 停在 -1	加 CrewExtension 后四个阶段跑通
+2026-12-02T23:20	真实模型不可用：bigmodel key 返回 401	环境里的 OPENROUTER_API_KEY 已过期，本机无其他可用凭证	curl 探测返回 {"code":"401","message":"令牌已过期或验证不正确"}	模型请求前的全链路已验证，错误正确 surfaced
+2026-12-02T23:25	加离线演示模式，用 pi-ai 自带 faux provider	没有凭证时 demo 不可运行；faux 只替换模型，其余全真	src/server/demo-provider.ts, src/server/app-kit.ts	四种应用 × 六种风格 24 组产物全部通过校验
+2026-12-02T23:28	faux 消息要显式 stopReason: "toolUse"	默认 stop，Pi 把带工具调用的回答当最终答案，工具不执行	首轮 artifact 为空、tool 停在「调用中」	加上后 write_app 落库 v1
+2026-12-02T23:30	应用种类只看用户最初那句话	角色指令里也有「清单」，会把番茄钟判成看板	生成的番茄钟变成了看板	改用 atoms_context 里的原始需求
+2026-12-02T23:32	alreadyCalled 只看最近一条用户消息之后	追问是新一轮，旧工具结果会让角色跳过调用	追问后 version 不涨	改后 v1 -> v2
+2026-12-02T23:35	systemText 按 section 覆盖语义重建	Pi 只重发变化过的 section，拼接后取首个匹配会读到旧值	追问换风格不生效，requested 一直是创建时的风格	改成 Map 覆盖后 soft-tactile 生效
+2026-12-02T23:40	预览沙箱不给 allow-same-origin	生成代码不能拿 Atoms 的 cookie 与 DOM	docs/architecture.md, routes/api/preview/[id].ts	预览页单独打开能跑，零外部请求
+2026-12-02T23:45	浏览器实测而不是只跑构建	认真产物不认「能编译」	Playwright：秒表走动/暂停、fork、刷新、删除 404、跨 cookie 404	全部通过
+2026-12-03T00:00	用户给的端点是 Anthropic 格式，加第二条 wire	base URL 是 /api/anthropic，openai-completions 会打错路径	curl 探测 /v1/messages 返回 200	models.ts 按 base URL 或 ATOMS_MODEL_API 选 anthropic-messages
+2026-12-03T00:05	把思考与重试投影进泳道	工程师长时间无输出，看不见状态无法判断是卡住还是在想	src/server/project-view.ts 增加 thinking 与 retry	立刻看到思考文本在增长，确认在推进
+2026-12-03T00:10	compat 模型标 reasoning: true	不发 thinking 参数时端点按自己的默认放开思考	pi-ai anthropic-messages.js 的 thinkingEnabled 分支	producer/art-director 的思考被压到 1000 字量级
+2026-12-03T00:15	端点不遵守 budget_tokens，改提高输出上限	实测给 2048 预算仍思考 16599 字并撞 max_tokens	curl 复杂提示探测：stop=max_tokens，thinking 16599	maxTokens 提到 65536，工程师提示词加「不要长篇推敲」
+2026-12-03T00:20	paas OpenAI 端点不可用，留在 anthropic 端点	同一 key 在 /api/paas/v4 返回「余额不足」，是 coding plan key	curl 返回 code 1113	不改用户的 .env，沿用 anthropic 端点
+2026-12-03T00:25	真实模型端到端跑通	glm-5.3-flash 写出 93.7 KB 瑞士工业番茄钟，评审逐条判定 pass	Playwright：25:00 -> 24:57，暂停停住，零外部请求	产物质量明显高于离线模板
+2026-12-03T00:30	删掉没用上的 cult-ui 组件	text-animate 与 mock-browser-window 拉下来后没有引用	subtract-before-you-add	只留 dynamic-island，lint 零 warning
+2026-12-03T00:40	查清「回首页找不到项目」的原因	画廊按 cookie 过滤，验证时用 curl/Playwright/预览面板三个身份各建了项目	无 cookie 请求只看到 3 个示例；curl cookie 看到 11 个项目	不是画廊坏了，是身份碎片化
+2026-12-03T00:45	读改成能力 URL，写非自己的项目就 fork	只靠 cookie 过滤，换个浏览器打开链接就 404，历史找不回来	docs/protocol.md 读写分层	新 cookie 能读 p-KtzqwtustaVk，owned=false，删除仍 403
+2026-12-03T00:50	首页加「最近打开」，记在 localStorage	画廊按归属过滤是对的，但开过的页面要能找回	src/client/recent.ts	只读页回首页后出现该项目芯片，点击可回
+2026-12-03T00:55	Set-Cookie 必须在 next() 之后写	中间件在 next() 前 c.header 会被响应覆盖，cookie 根本没下发	curl -D 显示无 set-cookie，cookie jar 为空	移到 next() 后 append，首个 API 响应即下发
+2026-12-03T01:00	同一次请求用 WeakMap 缓存 owner	中间件与路由各调 ensureOwner 会各铸一个 id	src/server/http.ts owners WeakMap	一次请求一个身份
+2026-12-03T01:05	首页先取配置再列项目	两个并发首请求会各铸身份，列表落到废弃身份上	api.ts getConfig 单飞 + home 串行	新建项目立刻出现在画廊第一位

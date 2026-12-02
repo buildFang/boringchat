@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pairs · 记忆翻牌</title>
+<style>
+:root{
+  --bg:#EEF0F4; --card:#FFFFFF; --ink:#3A3F47; --mute:#8A9099; --accent:#5B7CFA; --warm:#E08A5B;
+  --sans:"DM Sans","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --grotesk:"Space Grotesk","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --lift:0 1px 2px rgba(20,24,32,.04),0 12px 32px rgba(20,24,32,.07);
+  --spring:cubic-bezier(.34,1.56,.64,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100dvh;background:var(--bg);color:var(--ink);font-family:var(--sans);
+  padding:24px 16px 40px;display:flex;justify-content:center}
+.wrap{width:100%;max-width:880px;display:grid;gap:22px}
+.shell{background:rgba(255,255,255,.55);border-radius:28px;padding:6px;box-shadow:var(--lift)}
+.inner{background:var(--card);border-radius:22px;box-shadow:inset 0 1px 0 rgba(255,255,255,.9);padding:24px}
+header .inner{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+h1{font-family:var(--grotesk);font-weight:700;font-size:26px;letter-spacing:-.02em}
+.sub{color:var(--mute);font-size:13px;margin-top:3px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(72px,1fr));gap:12px}
+.stat{background:var(--bg);border-radius:16px;padding:10px 14px;text-align:center}
+.stat b{display:block;font-family:var(--grotesk);font-size:22px;font-weight:700;letter-spacing:-.02em}
+.stat span{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.tile{position:relative;aspect-ratio:1;border:0;background:transparent;padding:0;cursor:pointer;
+  perspective:800px;transition:transform .24s var(--spring)}
+.tile:active{transform:scale(.97)}
+.tile:focus-visible{outline:3px solid var(--accent);outline-offset:4px;border-radius:22px}
+.face{position:absolute;inset:0;border-radius:20px;display:grid;place-items:center;
+  backface-visibility:hidden;transition:transform .42s var(--spring);box-shadow:var(--lift)}
+.back{background:linear-gradient(180deg,#fff,#F4F6FA);transform:rotateY(0)}
+.back::after{content:"";width:26px;height:26px;border-radius:9px;background:var(--bg);
+  box-shadow:inset 0 1px 2px rgba(20,24,32,.08)}
+.front{background:var(--card);transform:rotateY(180deg)}
+.tile.open .back,.tile.done .back{transform:rotateY(-180deg)}
+.tile.open .front,.tile.done .front{transform:rotateY(0)}
+.tile.done .front{background:#F3F7F4;box-shadow:0 1px 2px rgba(20,24,32,.03)}
+.tile.done{cursor:default}
+.front svg{width:46%;height:46%}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button.pill{font-family:var(--sans);font-size:14px;font-weight:500;border:0;border-radius:999px;
+  padding:12px 22px;background:var(--card);color:var(--ink);cursor:pointer;box-shadow:var(--lift);
+  display:inline-flex;align-items:center;gap:10px;transition:transform .24s var(--spring),box-shadow .24s}
+button.pill:active{transform:scale(.97);box-shadow:0 1px 2px rgba(20,24,32,.05)}
+button.pill:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+button.pill.solid{background:var(--accent);color:#fff}
+button.pill[aria-pressed="true"]{background:var(--ink);color:#fff}
+.knob{width:26px;height:26px;border-radius:999px;background:rgba(255,255,255,.22);display:grid;place-items:center;
+  transition:transform .3s var(--spring)}
+button.pill:hover .knob{transform:translate(2px,-1px) scale(1.06)}
+.note{color:var(--mute);font-size:13px;min-height:20px}
+.note.win{color:var(--warm);font-weight:500}
+@media (max-width:640px){.board{gap:10px}.inner{padding:18px}h1{font-size:22px}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="shell"><div class="inner">
+    <div><h1>Pairs</h1><div class="sub">翻开两张，找出同样的图形</div></div>
+    <div class="stats">
+      <div class="stat"><b id="moves">0</b><span>步数</span></div>
+      <div class="stat"><b id="found">0</b><span>配对</span></div>
+      <div class="stat"><b id="time">0</b><span>秒</span></div>
+    </div>
+  </div></header>
+
+  <section class="shell"><div class="inner">
+    <div class="board" id="board"></div>
+  </div></section>
+
+  <section class="shell"><div class="inner controls">
+    <button class="pill solid" id="again">重新洗牌<span class="knob" aria-hidden="true">↻</span></button>
+    <button class="pill" id="size4" aria-pressed="true">十六张</button>
+    <button class="pill" id="size6" aria-pressed="false">十二张</button>
+    <span class="note" id="note" aria-live="polite">按任意一张开始计时。</span>
+  </div></section>
+</div>
+<script>
+(function(){
+  var COLORS=["#5B7CFA","#E08A5B","#4FAE8B","#C86FA8","#D9B44A","#6C8FA8","#B5654F","#7A6FC8"];
+  function glyph(i){
+    var c=COLORS[i%COLORS.length];
+    var shapes=[
+      '<circle cx="24" cy="24" r="15"/>',
+      '<rect x="9" y="9" width="30" height="30" rx="8"/>',
+      '<path d="M24 8 40 38H8Z"/>',
+      '<path d="M24 7 31 20l14 2-10 10 3 14-14-7-14 7 3-14L3 22l14-2Z"/>',
+      '<path d="M24 40C10 30 6 22 12 15c5-6 12-2 12 3 0-5 7-9 12-3 6 7 2 15-12 25Z"/>',
+      '<path d="M10 24h28M24 10v28" stroke-width="7" stroke="currentColor" fill="none" stroke-linecap="round"/>',
+      '<path d="M8 32c8-20 24-20 32 0" stroke-width="7" stroke="currentColor" fill="none" stroke-linecap="round"/>',
+      '<rect x="10" y="10" width="28" height="28" rx="14"/><circle cx="24" cy="24" r="6" fill="#fff"/>'
+    ];
+    return '<svg viewBox="0 0 48 48" fill="'+c+'" style="color:'+c+'" aria-hidden="true">'+shapes[i%shapes.length]+"</svg>";
+  }
+  var pairs=8,deck=[],first=null,busy=false,moves=0,found=0,seconds=0,timer=null,started=false;
+  var board=document.getElementById("board"),note=document.getElementById("note");
+  function el(id){return document.getElementById(id)}
+  function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+  function reset(){
+    clearInterval(timer);timer=null;started=false;seconds=0;moves=0;found=0;first=null;busy=false;
+    deck=shuffle(Array.from({length:pairs*2},function(_,i){return i%pairs}));
+    board.style.gridTemplateColumns="repeat(4,1fr)";
+    board.innerHTML="";
+    deck.forEach(function(kind,index){
+      var b=document.createElement("button");
+      b.className="tile";b.type="button";b.dataset.kind=String(kind);b.dataset.index=String(index);
+      b.setAttribute("aria-label","第 "+(index+1)+" 张，未翻开");
+      b.innerHTML='<span class="face back"></span><span class="face front">'+glyph(kind)+"</span>";
+      b.onclick=function(){flip(b)};
+      board.appendChild(b);
+    });
+    note.className="note";note.textContent="按任意一张开始计时。";
+    render();
+  }
+  function render(){el("moves").textContent=moves;el("found").textContent=found;el("time").textContent=seconds}
+  function tick(){seconds++;render()}
+  function flip(tile){
+    if(busy||tile.classList.contains("open")||tile.classList.contains("done"))return;
+    if(!started){started=true;timer=setInterval(tick,1000)}
+    tile.classList.add("open");
+    tile.setAttribute("aria-label","已翻开");
+    if(first===null){first=tile;return}
+    moves++;render();
+    var a=first,b=tile;first=null;
+    if(a.dataset.kind===b.dataset.kind){
+      a.classList.add("done");b.classList.add("done");found++;render();
+      if(found===pairs){
+        clearInterval(timer);
+        note.className="note win";
+        note.textContent="全部配对完成："+moves+" 步，"+seconds+" 秒。";
+      }
+      return;
+    }
+    busy=true;
+    setTimeout(function(){a.classList.remove("open");b.classList.remove("open");
+      a.setAttribute("aria-label","未翻开");b.setAttribute("aria-label","未翻开");busy=false},720);
+  }
+  el("again").onclick=reset;
+  el("size4").onclick=function(){pairs=8;el("size4").setAttribute("aria-pressed","true");el("size6").setAttribute("aria-pressed","false");reset()};
+  el("size6").onclick=function(){pairs=6;el("size6").setAttribute("aria-pressed","true");el("size4").setAttribute("aria-pressed","false");reset()};
+  reset();
+})();
+</script>
+</body>
+</html>

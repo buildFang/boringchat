@@ -1,0 +1,34 @@
+{
+  "extends": "./.void/tsconfig.json",
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "types": [
+      "void/env",
+      "vite/client"
+    ],
+    "jsx": "react-jsx",
+    "paths": {
+      "@/*": [
+        "./src/*"
+      ]
+    }
+  },
+  "include": [
+    "src",
+    "routes",
+    "middleware",
+    "crons",
+    "queues",
+    "db",
+    "durable-objects",
+    "env.ts",
+    "test",
+    "vite.config.ts",
+    "void.config.ts"
+  ]
+}

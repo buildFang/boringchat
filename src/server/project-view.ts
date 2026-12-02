@@ -1,0 +1,128 @@
+import type { EntryRecord, LiveState } from "@earendil-works/pi-durable";
+import type { Lane, LaneMessage, RoleId } from "../shared/protocol";
+
+export interface RoleView {
+  entries: readonly EntryRecord[];
+  live: LiveState | undefined;
+}
+
+function textOf(content: unknown): string {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return "";
+  return content
+    .map((part) =>
+      part !== null && typeof part === "object" && "type" in part && part.type === "text"
+        ? String((part as { text: unknown }).text)
+        : "",
+    )
+    .join("");
+}
+
+function summaryOf(content: unknown): string {
+  const text = textOf(content).trim();
+  return text.length > 240 ? `${text.slice(0, 240)}…` : text;
+}
+
+/** 把一个角色的 Pi 转录与 live 状态投影成界面用的泳道。纯函数。 */
+export function projectLane(role: RoleId, view: RoleView | undefined): Lane {
+  if (view === undefined) return { role, status: "waiting", messages: [] };
+
+  const messages: LaneMessage[] = [];
+  for (const entry of view.entries) {
+    const message = entry.model?.[0];
+    if (message === undefined) continue;
+    if (message.role === "user") {
+      const text = textOf(message.content);
+      if (text !== "") messages.push({ kind: "user", at: message.timestamp, text });
+      continue;
+    }
+    if (message.role === "assistant") {
+      const text = textOf(message.content);
+      if (text.trim() !== "") {
+        messages.push({ kind: "assistant", at: message.timestamp, text, streaming: false });
+      }
+      for (const part of message.content) {
+        if (part.type === "toolCall") {
+          messages.push({
+            kind: "tool",
+            at: message.timestamp,
+            name: part.name,
+            summary: "调用中",
+            ok: true,
+          });
+        }
+      }
+      continue;
+    }
+    if (message.role === "toolResult") {
+      const last = [...messages].reverse().find((item) => item.kind === "tool" && item.name === message.toolName);
+      const summary = summaryOf(message.content);
+      if (last !== undefined && last.kind === "tool") {
+        last.summary = summary;
+        last.ok = !message.isError;
+      } else {
+        messages.push({
+          kind: "tool",
+          at: message.timestamp,
+          name: message.toolName,
+          summary,
+          ok: !message.isError,
+        });
+      }
+    }
+  }
+
+  const live = view.live;
+  const lastAt = messages.length > 0 ? messages[messages.length - 1].at : 0;
+  const partial = live?.generation?.message;
+  if (partial !== undefined) {
+    const thinking = partial.content
+      .filter((part) => part.type === "thinking")
+      .map((part) => part.thinking)
+      .join("");
+    if (thinking.trim() !== "") {
+      messages.push({ kind: "thinking", at: partial.timestamp, text: thinking });
+    }
+    const text = textOf(partial.content);
+    if (text.trim() !== "") {
+      messages.push({ kind: "assistant", at: partial.timestamp, text, streaming: true });
+    }
+    for (const part of partial.content) {
+      if (part.type === "toolCall") {
+        messages.push({ kind: "tool", at: partial.timestamp, name: part.name, summary: "正在写参数", ok: true });
+      }
+    }
+  }
+  const retry = live?.generation?.retry;
+  if (retry !== undefined) {
+    messages.push({ kind: "notice", at: lastAt, text: `第 ${live?.generation?.attempt ?? 1} 次尝试失败，退避重试中：${retry.error}` });
+  }
+  for (const slot of live?.tools ?? []) {
+    if (slot.status === "done") continue;
+    messages.push({
+      kind: "tool",
+      at: lastAt,
+      name: slot.name,
+      summary: slot.status === "running" ? (slot.output ?? "运行中") : "等待中",
+      ok: true,
+    });
+  }
+  if (live?.runFailure !== undefined) {
+    messages.push({
+      kind: "notice",
+      at: lastAt,
+      text: `这一轮没有答完：${live.runFailure.reason}${live.runFailure.detail ? ` · ${live.runFailure.detail}` : ""}`,
+    });
+  }
+
+  const status: Lane["status"] =
+    live?.runFailure !== undefined
+      ? "failed"
+      : live?.run !== undefined
+        ? "working"
+        : messages.length > 0
+          ? "done"
+          : "waiting";
+
+  return { role, status, messages };
+}

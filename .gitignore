@@ -1,0 +1,14 @@
+node_modules
+dist
+.void
+.wrangler
+.cloudflare
+.void-wrangler.jsonc
+.env
+.env.*
+*.tsbuildinfo
+.DS_Store
+
+# 本地验证产物
+.playwright-mcp
+*.png

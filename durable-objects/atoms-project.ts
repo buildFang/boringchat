@@ -1,0 +1,269 @@
+import { DurableObject } from "cloudflare:workers";
+import { defineDurableObject } from "void/durable";
+import {
+  Harness,
+  LiveDoc,
+  ROOT_CONVERSATION_ID,
+  createRegistry,
+} from "@earendil-works/pi-durable";
+import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
+import { PiHarness } from "agents/harness/pi";
+import { Lifecycle } from "agents/lifecycle";
+import {
+  ROLE_IDS,
+  isFontKey,
+  type ArtifactInfo,
+  type Phase,
+  type Snapshot,
+  type StyleId,
+} from "../src/shared/protocol";
+import { ArtifactDoc, BriefDoc, CrewDoc, DesignDoc, MetaDoc } from "../src/server/docs";
+import { CrewExtension, CrewTask } from "../src/server/crew-task";
+import { ROLE_EXTENSIONS } from "../src/server/extensions";
+import { setupModels } from "../src/server/models";
+import { decodeConversationId, decodeTaskId } from "../src/server/ids";
+import { projectLane, type RoleView } from "../src/server/project-view";
+
+const context = BACKGROUND_CONTEXT;
+
+export interface ProjectEnv {
+  AI?: Ai;
+  ATOMS_MODEL?: string;
+  ATOMS_MODEL_BASE_URL?: string;
+  ATOMS_MODEL_API_KEY?: string;
+}
+
+export interface InitInput {
+  prompt: string;
+  title: string;
+  style: StyleId | null;
+  seed: boolean;
+  html?: string;
+  brief?: { title: string; items: string[] };
+  design?: { style: StyleId; fontKeys: string[]; tokens: string; signature: string };
+}
+
+export interface SubmitResult {
+  accepted: boolean;
+  reason?: string;
+}
+
+const ACTIVE_PHASES: readonly Phase[] = ["brief", "design", "build", "review", "revise"];
+
+class AtomsProjectObject extends DurableObject<ProjectEnv> {
+  setup = setupModels(this.env);
+  registry = createRegistry();
+
+  harness = new PiHarness({
+    harness: ({ storage, context: openContext, onWake }) => {
+      this.registry.install(CrewExtension);
+      for (const role of ROLE_IDS) this.registry.install(ROLE_EXTENSIONS[role]);
+      return Harness.open(
+        storage,
+        {
+          models: this.setup.models,
+          registry: this.registry,
+          onWake,
+          settings: {
+            retry: { maxRetries: 2 },
+            afterFailedRun: "withdraw",
+            progress: { partialIntervalMs: 250, outputIntervalMs: 250 },
+          },
+        },
+        openContext,
+      );
+    },
+    defaults: {
+      model: this.setup.ref
+        ? { provider: this.setup.ref.provider, id: this.setup.ref.modelId }
+        : undefined,
+      thinkingLevel: "low",
+    },
+  });
+
+  lifecycle = Lifecycle.install(this).use(this.harness);
+
+  /** 宿主兜底：闹钟响时把 Pi 的调度器再推一次。 */
+  async onAlarm(): Promise<void> {
+    const pi = await this.harness.pi();
+    pi.resume();
+  }
+
+  async init(input: InitInput): Promise<void> {
+    await this.lifecycle.start();
+    await this.harness.root({ agent: { extensions: [] } });
+    const pi = await this.harness.pi();
+    await pi.commit(async (tx) => {
+      const meta = await tx.doc(MetaDoc, ROOT_CONVERSATION_ID);
+      if (meta.createdAt !== 0) return;
+      meta.prompt = input.prompt;
+      meta.title = input.title;
+      meta.style = input.style;
+      meta.seed = input.seed;
+      meta.createdAt = Date.now();
+      const crew = await tx.doc(CrewDoc, ROOT_CONVERSATION_ID);
+      crew.requestedStyle = input.style;
+      if (input.html !== undefined) {
+        const artifact = await tx.doc(ArtifactDoc, ROOT_CONVERSATION_ID);
+        artifact.version = 1;
+        artifact.html = input.html;
+        artifact.bytes = new TextEncoder().encode(input.html).byteLength;
+        artifact.updatedAt = Date.now();
+      }
+      if (input.brief !== undefined) {
+        const brief = await tx.doc(BriefDoc, ROOT_CONVERSATION_ID);
+        brief.title = input.brief.title;
+        brief.items = input.brief.items;
+      }
+      if (input.design !== undefined) {
+        const design = await tx.doc(DesignDoc, ROOT_CONVERSATION_ID);
+        design.style = input.design.style;
+        design.fontKeys = input.design.fontKeys.filter(isFontKey);
+        design.tokens = input.design.tokens;
+        design.signature = input.design.signature;
+      }
+    }, context);
+  }
+
+  async submit(text: string, requestedStyle: StyleId | null): Promise<SubmitResult> {
+    await this.lifecycle.start();
+    if (!this.setup.ready) return { accepted: false, reason: "no_model" };
+
+    const pi = await this.harness.pi();
+    const crew = await pi.snapshot(CrewDoc, ROOT_CONVERSATION_ID, context);
+    if (crew !== undefined && ACTIVE_PHASES.includes(crew.phase)) {
+      return { accepted: false, reason: "busy" };
+    }
+
+    const round = (crew?.round ?? -1) + 1;
+    const avoidStyles = crew?.avoidStyles ?? [];
+
+    // 兜底闹钟：任务提交后对象若被驱逐，闹钟把它叫醒。
+    await this.ctx.storage.setAlarm(Date.now() + 15_000);
+
+    const taskId = await pi.commit(async (tx) => {
+      const doc = await tx.doc(CrewDoc, ROOT_CONVERSATION_ID);
+      const id = await tx.createTask(
+        CrewTask,
+        { prompt: text, round, requestedStyle, avoidStyles, model: this.setup.ref },
+        { ownership: { kind: "conversation" }, conversationId: ROOT_CONVERSATION_ID },
+      );
+      doc.taskId = id;
+      doc.phase = "brief";
+      doc.failure = null;
+      return id;
+    }, context);
+
+    pi.resume();
+    void taskId;
+    return { accepted: true };
+  }
+
+  async abort(): Promise<boolean> {
+    await this.lifecycle.start();
+    const pi = await this.harness.pi();
+    const crew = await pi.snapshot(CrewDoc, ROOT_CONVERSATION_ID, context);
+    const running = decodeTaskId(crew?.taskId ?? 0);
+    if (running !== null) await pi.abortTask(running, context);
+    for (const role of ROLE_IDS) {
+      const id = decodeConversationId(crew?.sessions[role] ?? 0);
+      if (id !== null) await this.harness.abort({ session: String(id) });
+    }
+    await pi.commit(async (tx) => {
+      const doc = await tx.doc(CrewDoc, ROOT_CONVERSATION_ID);
+      doc.phase = "idle";
+      doc.taskId = 0;
+    }, context);
+    return true;
+  }
+
+  async snapshot(owned: boolean): Promise<Snapshot> {
+    await this.lifecycle.start();
+    const pi = await this.harness.pi();
+    const [meta, brief, design, crew, artifact] = await Promise.all([
+      pi.snapshot(MetaDoc, ROOT_CONVERSATION_ID, context),
+      pi.snapshot(BriefDoc, ROOT_CONVERSATION_ID, context),
+      pi.snapshot(DesignDoc, ROOT_CONVERSATION_ID, context),
+      pi.snapshot(CrewDoc, ROOT_CONVERSATION_ID, context),
+      pi.snapshot(ArtifactDoc, ROOT_CONVERSATION_ID, context),
+    ]);
+
+    const lanes = await Promise.all(
+      ROLE_IDS.map(async (role) => {
+        const conversationId = decodeConversationId(crew?.sessions[role] ?? 0);
+        if (conversationId === null) return projectLane(role, undefined);
+        const [entries, live] = await Promise.all([
+          this.harness.messages({ session: String(conversationId) }),
+          pi.snapshot(LiveDoc, conversationId, context),
+        ]);
+        const view: RoleView = { entries, live };
+        return projectLane(role, view);
+      }),
+    );
+
+    const info: ArtifactInfo | null =
+      artifact !== undefined && artifact.version > 0
+        ? {
+            version: artifact.version,
+            bytes: artifact.bytes,
+            updatedAt: artifact.updatedAt,
+            versions: [artifact.version, ...artifact.previous.map((item) => item.version)],
+          }
+        : null;
+
+    return {
+      projectId: this.ctx.id.name ?? this.ctx.id.toString(),
+      title: meta?.title ?? "未命名",
+      prompt: meta?.prompt ?? "",
+      seed: meta?.seed ?? false,
+      owned,
+      style: design?.tokens ? design.style : (meta?.style ?? null),
+      phase: crew?.phase ?? "idle",
+      round: crew?.round ?? 0,
+      lanes,
+      brief: brief !== undefined && brief.items.length > 0 ? brief : null,
+      design: design !== undefined && design.tokens !== "" ? design : null,
+      review: crew?.review ?? null,
+      artifact: info,
+      failure: crew?.failure ?? null,
+      modelReady: this.setup.ready,
+    };
+  }
+
+  async artifact(version: number): Promise<string | null> {
+    await this.lifecycle.start();
+    const pi = await this.harness.pi();
+    const artifact = await pi.snapshot(ArtifactDoc, ROOT_CONVERSATION_ID, context);
+    if (artifact === undefined || artifact.version === 0) return null;
+    if (version === 0 || version === artifact.version) return artifact.html;
+    return artifact.previous.find((item) => item.version === version)?.html ?? null;
+  }
+
+  async card(): Promise<{ title: string; version: number; updatedAt: number; style: StyleId | null }> {
+    await this.lifecycle.start();
+    const pi = await this.harness.pi();
+    const [meta, artifact, design] = await Promise.all([
+      pi.snapshot(MetaDoc, ROOT_CONVERSATION_ID, context),
+      pi.snapshot(ArtifactDoc, ROOT_CONVERSATION_ID, context),
+      pi.snapshot(DesignDoc, ROOT_CONVERSATION_ID, context),
+    ]);
+    return {
+      title: meta?.title ?? "未命名",
+      version: artifact?.version ?? 0,
+      updatedAt: artifact?.updatedAt ?? meta?.createdAt ?? 0,
+      style: design?.tokens ? design.style : (meta?.style ?? null),
+    };
+  }
+
+  async wipe(): Promise<void> {
+    await this.harness.dispose();
+    await this.ctx.storage.deleteAll();
+  }
+}
+
+export const AtomsProject = defineDurableObject({
+  name: "atoms-project",
+  class: AtomsProjectObject,
+});
+
+export default AtomsProject;
