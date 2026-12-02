@@ -30,3 +30,7 @@ time	decision	why	evidence	outcome
 2026-12-03T00:55	Set-Cookie 必须在 next() 之后写	中间件在 next() 前 c.header 会被响应覆盖，cookie 根本没下发	curl -D 显示无 set-cookie，cookie jar 为空	移到 next() 后 append，首个 API 响应即下发
 2026-12-03T01:00	同一次请求用 WeakMap 缓存 owner	中间件与路由各调 ensureOwner 会各铸一个 id	src/server/http.ts owners WeakMap	一次请求一个身份
 2026-12-03T01:05	首页先取配置再列项目	两个并发首请求会各铸身份，列表落到废弃身份上	api.ts getConfig 单飞 + home 串行	新建项目立刻出现在画廊第一位
+2026-12-03T01:20	左栏改成粘底跟随，不再每帧 scrollIntoView	SSE 每 250ms 一帧，lanes 引用每次都变，effect 每帧把视图拽到底部，用户根本滚不动	src/client/workbench.tsx stickRef + onScroll	实测生成中滚轮上翻，scrollTop 8 秒保持 0，内容从 1230 长到 1328
+2026-12-03T01:22	用 scrollTop 而不是 scrollIntoView	scrollIntoView 会连带滚动祖先容器	workbench.tsx	只滚左栏自身
+2026-12-03T01:24	补「回到最新」按钮	离开底部后新消息看不见，需要一个回到跟随的出口	sticky bottom-0 按钮	点击后 scrollTop 468 = max 468，按钮消失
+2026-12-03T01:26	rememberVisit 的依赖去掉 snapshot 对象	依赖整个快照等于每 250ms 写一次 localStorage	deps 改成 [projectId, title, style]	只在标题或风格变化时写

@@ -96,12 +96,17 @@ export function Workbench({ projectId, navigate }: Props) {
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [askStyle, setAskStyle] = useState(false);
-  const lanesEnd = useRef<HTMLDivElement | null>(null);
+  const lanesRef = useRef<HTMLElement | null>(null);
+  /** 用户是否还贴在底部。贴底才自动跟随，往上翻就不抢滚动。 */
+  const stickRef = useRef(true);
+  const [awayFromEnd, setAwayFromEnd] = useState(false);
 
+  const visitedTitle = snapshot?.title ?? null;
+  const visitedStyle = snapshot?.style ?? null;
   useEffect(() => {
-    if (snapshot === null) return;
-    rememberVisit({ id: projectId, title: snapshot.title, style: snapshot.style });
-  }, [projectId, snapshot?.title, snapshot?.style, snapshot]);
+    if (visitedTitle === null) return;
+    rememberVisit({ id: projectId, title: visitedTitle, style: visitedStyle });
+  }, [projectId, visitedTitle, visitedStyle]);
 
   const latest = snapshot?.artifact?.version ?? 0;
   useEffect(() => {
@@ -109,8 +114,32 @@ export function Workbench({ projectId, navigate }: Props) {
   }, [latest, follow]);
 
   useEffect(() => {
-    lanesEnd.current?.scrollIntoView({ block: "end" });
+    stickRef.current = true;
+    setAwayFromEnd(false);
+  }, [projectId]);
+
+  // 只在贴底时跟随。用 scrollTop 而不是 scrollIntoView，后者会连带滚动祖先容器。
+  useEffect(() => {
+    const element = lanesRef.current;
+    if (element === null || !stickRef.current) return;
+    element.scrollTop = element.scrollHeight;
   }, [snapshot?.lanes]);
+
+  function onLanesScroll() {
+    const element = lanesRef.current;
+    if (element === null) return;
+    const atEnd = element.scrollHeight - element.scrollTop - element.clientHeight < 48;
+    stickRef.current = atEnd;
+    setAwayFromEnd(!atEnd);
+  }
+
+  function jumpToEnd() {
+    const element = lanesRef.current;
+    if (element === null) return;
+    stickRef.current = true;
+    element.scrollTop = element.scrollHeight;
+    setAwayFromEnd(false);
+  }
 
   const active = useMemo(() => {
     const phase = snapshot?.phase ?? "idle";
@@ -193,6 +222,8 @@ export function Workbench({ projectId, navigate }: Props) {
 
       <div className="grid min-h-0 flex-1 lg:grid-cols-[380px_1fr]">
         <aside
+          ref={lanesRef}
+          onScroll={onLanesScroll}
           className={cn(
             "min-h-0 space-y-3 overflow-y-auto border-hairline p-4 lg:block lg:border-r",
             pane === "crew" ? "block" : "hidden",
@@ -248,7 +279,17 @@ export function Workbench({ projectId, navigate }: Props) {
           {error !== null ? (
             <p className="rounded-2xl border border-alert/40 bg-alert/10 px-4 py-3 text-[12.5px] text-alert">{error}</p>
           ) : null}
-          <div ref={lanesEnd} />
+          {awayFromEnd ? (
+            <div className="sticky bottom-0 flex justify-center pt-2 pb-1">
+              <button
+                type="button"
+                onClick={jumpToEnd}
+                className="rounded-full border border-brass/50 bg-canvas/90 px-4 py-1.5 font-mono text-[10px] tracking-[0.16em] text-brass uppercase backdrop-blur transition-all duration-500 ease-mass active:scale-[0.97]"
+              >
+                回到最新 ↓
+              </button>
+            </div>
+          ) : null}
         </aside>
 
         <section className={cn("min-h-0 flex-col p-4 lg:flex", pane === "preview" ? "flex" : "hidden")}>
