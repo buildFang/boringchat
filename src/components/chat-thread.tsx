@@ -3,7 +3,6 @@ import { Reasoning, ReasoningContent, ReasoningTrigger } from "./ai-elements/rea
 import { Tool, ToolContent, ToolHeader, ToolOutput } from "./ai-elements/tool";
 import { Loader } from "./ai-elements/loader";
 import { Shimmer } from "./ai-elements/shimmer";
-import { cn } from "@/lib/utils";
 import { imageUrl } from "../client/api";
 import { ROLE_TITLES, type Lane, type LaneMessage, type RoleId, type Snapshot } from "../shared/protocol";
 
@@ -18,23 +17,39 @@ const TOOL_TITLES: Record<string, string> = {
 
 const PENDING = new Set(["调用中", "正在写参数", "运行中", "等待中"]);
 
-interface Turn {
+/** 一个角色的一次运行 = 一个块，里面可以有一条或多条消息。 */
+interface Run {
   key: string;
-  role: RoleId;
+  role: RoleId | "user";
   at: number;
-  message: LaneMessage;
+  messages: LaneMessage[];
 }
 
-/** 四条泳道按时间合成一条对话流。角色内部指令不进聊天，只留用户真正说的话。 */
-function merge(lanes: Lane[]): Turn[] {
-  const turns: Turn[] = [];
+/**
+ * 按「角色一次运行」分组，而不是把四条泳道的消息逐条交错。
+ * 用户消息开启新的一段：追问之后同一个角色会再出现一次。
+ * 角色之间的内部指令不进聊天，只留用户真正说的话。
+ */
+function buildRuns(lanes: Lane[]): Run[] {
+  const runs: Run[] = [];
   for (const lane of lanes) {
+    let current: Run | null = null;
     lane.messages.forEach((message, index) => {
-      if (message.kind === "user" && lane.role !== "producer") return;
-      turns.push({ key: `${lane.role}-${index}-${message.at}`, role: lane.role, at: message.at, message });
+      if (message.kind === "user") {
+        current = null;
+        if (lane.role === "producer") {
+          runs.push({ key: `user-${index}`, role: "user", at: message.at, messages: [message] });
+        }
+        return;
+      }
+      if (current === null) {
+        current = { key: `${lane.role}-${index}`, role: lane.role, at: message.at, messages: [] };
+        runs.push(current);
+      }
+      current.messages.push(message);
     });
   }
-  return turns.sort((a, b) => a.at - b.at);
+  return runs.sort((a, b) => a.at - b.at);
 }
 
 function ToolBody({ name, summary, snapshot }: { name: string; summary: string; snapshot: Snapshot }) {
@@ -77,27 +92,90 @@ function ToolBody({ name, summary, snapshot }: { name: string; summary: string; 
   return <ToolOutput output={summary} errorText={undefined} className="p-0 pb-2" />;
 }
 
+function Body({
+  message,
+  snapshot,
+  working,
+}: {
+  message: LaneMessage;
+  snapshot: Snapshot;
+  working: boolean;
+}) {
+  if (message.kind === "user") return null;
+  if (message.kind === "thinking") {
+    return (
+      <Reasoning isStreaming={working} defaultOpen={working} className="mb-0">
+        <ReasoningTrigger />
+        <ReasoningContent>{message.text.slice(-4000)}</ReasoningContent>
+      </Reasoning>
+    );
+  }
+  if (message.kind === "tool") {
+    return (
+      <Tool className="mb-0 border-hairline bg-canvas/40">
+        <ToolHeader
+          type={`tool-${message.name}`}
+          title={TOOL_TITLES[message.name] ?? message.name}
+          state={
+            message.summary === "正在写参数"
+              ? "input-streaming"
+              : PENDING.has(message.summary)
+                ? "input-available"
+                : message.ok
+                  ? "output-available"
+                  : "output-error"
+          }
+          className="px-3 py-2"
+        />
+        <ToolContent className="px-3">
+          {PENDING.has(message.summary) ? (
+            <p className="pb-2 font-mono text-[10.5px] text-muted">{message.summary}</p>
+          ) : !message.ok ? (
+            <ToolOutput output={undefined} errorText={message.summary} className="p-0 pb-2" />
+          ) : (
+            <ToolBody name={message.name} summary={message.summary} snapshot={snapshot} />
+          )}
+        </ToolContent>
+      </Tool>
+    );
+  }
+  if (message.kind === "notice") {
+    return (
+      <p className="rounded-xl border border-alert/35 bg-alert/8 px-3 py-2 text-[11.5px] text-alert">
+        {message.text}
+      </p>
+    );
+  }
+  return (
+    <Message from="assistant" className="max-w-full">
+      <MessageContent>
+        <MessageResponse>{message.text}</MessageResponse>
+        {message.streaming ? (
+          <span className="inline-block h-3 w-1.5 animate-pulse bg-brass align-middle" />
+        ) : null}
+      </MessageContent>
+    </Message>
+  );
+}
+
 export function ChatThread({ snapshot, projectId }: { snapshot: Snapshot; projectId: string }) {
-  const turns = merge(snapshot.lanes);
+  const runs = buildRuns(snapshot.lanes);
   const working = snapshot.lanes.find((lane) => lane.status === "working");
 
   return (
     <>
-      {turns.length === 0 ? (
+      {runs.length === 0 ? (
         <p className="px-1 py-6 text-center text-[12.5px] text-muted/70">
           还没有对话。在下面说一句话，机组就开始干活。
         </p>
       ) : null}
 
-      {turns.map((turn, index) => {
-        const previous = turns[index - 1];
-        const showHeader =
-          previous === undefined || previous.role !== turn.role || previous.message.kind === "user";
-        const message = turn.message;
-
-        if (message.kind === "user") {
+      {runs.map((run) => {
+        if (run.role === "user") {
+          const message = run.messages[0];
+          if (message === undefined || message.kind !== "user") return null;
           return (
-            <Message key={turn.key} from="user" className="max-w-[86%]">
+            <Message key={run.key} from="user" className="max-w-[86%]">
               <MessageContent>
                 {message.text !== "" ? <MessageResponse>{message.text}</MessageResponse> : null}
                 {message.images.length > 0 ? (
@@ -119,60 +197,18 @@ export function ChatThread({ snapshot, projectId }: { snapshot: Snapshot; projec
           );
         }
 
+        const role = run.role;
+        const isWorking = working?.role === role;
         return (
-          <div key={turn.key} className={cn("flex flex-col gap-1.5", showHeader ? "mt-1" : "-mt-1")}>
-            {showHeader ? (
-              <p className="font-mono text-[9.5px] tracking-[0.2em] text-brass/80 uppercase">
-                {ROLE_TITLES[turn.role]}
-              </p>
-            ) : null}
-
-            {message.kind === "thinking" ? (
-              <Reasoning isStreaming={working?.role === turn.role} defaultOpen={working?.role === turn.role} className="mb-0">
-                <ReasoningTrigger />
-                <ReasoningContent>{message.text.slice(-4000)}</ReasoningContent>
-              </Reasoning>
-            ) : message.kind === "tool" ? (
-              <Tool className="mb-0 border-hairline bg-canvas/40">
-                <ToolHeader
-                  type={`tool-${message.name}`}
-                  title={TOOL_TITLES[message.name] ?? message.name}
-                  state={
-                    message.summary === "正在写参数"
-                      ? "input-streaming"
-                      : PENDING.has(message.summary)
-                        ? "input-available"
-                        : message.ok
-                          ? "output-available"
-                          : "output-error"
-                  }
-                  className="px-3 py-2"
-                />
-                <ToolContent className="px-3">
-                  {PENDING.has(message.summary) ? (
-                    <p className="pb-2 font-mono text-[10.5px] text-muted">{message.summary}</p>
-                  ) : !message.ok ? (
-                    <ToolOutput output={undefined} errorText={message.summary} className="p-0 pb-2" />
-                  ) : (
-                    <ToolBody name={message.name} summary={message.summary} snapshot={snapshot} />
-                  )}
-                </ToolContent>
-              </Tool>
-            ) : message.kind === "notice" ? (
-              <p className="rounded-xl border border-alert/35 bg-alert/8 px-3 py-2 text-[11.5px] text-alert">
-                {message.text}
-              </p>
-            ) : (
-              <Message from="assistant" className="max-w-full">
-                <MessageContent>
-                  <MessageResponse>{message.text}</MessageResponse>
-                  {message.streaming ? (
-                    <span className="inline-block h-3 w-1.5 animate-pulse bg-brass align-middle" />
-                  ) : null}
-                </MessageContent>
-              </Message>
-            )}
-          </div>
+          <section key={run.key} className="flex flex-col gap-2">
+            <p className="flex items-center gap-2 font-mono text-[9.5px] tracking-[0.2em] text-brass/80 uppercase">
+              {ROLE_TITLES[role]}
+              {isWorking ? <Loader size={11} className="text-brass" /> : null}
+            </p>
+            {run.messages.map((message, index) => (
+              <Body key={`${run.key}-${index}`} message={message} snapshot={snapshot} working={isWorking} />
+            ))}
+          </section>
         );
       })}
 
