@@ -35,6 +35,7 @@ export function Workbench({ projectId, navigate }: Props) {
   const [elapsed, setElapsed] = useState(0);
   const startedAt = useRef<number | null>(null);
   const split = useSplitRatio("atoms.split");
+  const [focusPreview, setFocusPreview] = useState(false);
 
   const phase = snapshot?.phase ?? "idle";
   const active = phase !== "idle" && phase !== "done" && phase !== "failed";
@@ -114,7 +115,7 @@ export function Workbench({ projectId, navigate }: Props) {
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden">
       <header className="shrink-0 border-b border-hairline">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 sm:px-6">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-2 sm:px-5">
           <button
             type="button"
             onClick={() => navigate("/")}
@@ -123,7 +124,7 @@ export function Workbench({ projectId, navigate }: Props) {
             ← Atoms
           </button>
           <div className="min-w-0 flex-1">
-            <h1 className="truncate font-display text-[22px] leading-tight tracking-[-0.02em]">{title}</h1>
+            <h1 className="truncate font-display text-[18px] leading-tight tracking-[-0.02em]">{title}</h1>
             <p className="truncate font-mono text-[10px] tracking-[0.14em] text-muted uppercase">
               {direction !== null ? `${direction.name} · ` : ""}
               {snapshot?.artifact != null
@@ -133,11 +134,12 @@ export function Workbench({ projectId, navigate }: Props) {
               {snapshot !== null && !snapshot.owned && !snapshot.seed ? " · 只读" : ""}
             </p>
           </div>
+          <CrewRail phase={phase} lanes={lanes} round={snapshot?.round ?? 0} elapsed={active ? elapsed : null} />
           {active && snapshot?.owned ? (
             <button
               type="button"
               onClick={() => abortRun(projectId).then(refresh).catch(() => undefined)}
-              className="rounded-full border border-alert/45 px-4 py-1.5 font-mono text-[10px] tracking-[0.16em] text-alert uppercase transition-all duration-500 ease-mass hover:bg-alert/12 active:scale-[0.97]"
+              className="rounded-full border border-alert/45 px-3 py-1 font-mono text-[10px] tracking-[0.16em] text-alert uppercase transition-all duration-500 ease-mass hover:bg-alert/12 active:scale-[0.97]"
             >
               中止
             </button>
@@ -145,9 +147,6 @@ export function Workbench({ projectId, navigate }: Props) {
           <span className="font-mono text-[9.5px] tracking-[0.16em] text-muted uppercase">
             {link === "live" ? "已连接" : link === "retrying" ? "重连中" : "连接中"}
           </span>
-        </div>
-        <div className="border-t border-hairline/60 px-4 py-2.5 sm:px-6">
-          <CrewRail phase={phase} lanes={lanes} round={snapshot?.round ?? 0} elapsed={active ? elapsed : null} />
         </div>
       </header>
 
@@ -175,7 +174,8 @@ export function Workbench({ projectId, navigate }: Props) {
       >
         <div
           className={cn(
-            "min-h-0 min-w-0 border-hairline lg:block lg:w-[var(--split)] lg:shrink-0 lg:border-r",
+            "min-h-0 min-w-0 flex-1 border-hairline lg:w-[var(--split)] lg:flex-none lg:shrink-0 lg:border-r",
+            focusPreview ? "lg:hidden" : "lg:block",
             pane === "crew" ? "block" : "hidden",
           )}
         >
@@ -229,15 +229,22 @@ export function Workbench({ projectId, navigate }: Props) {
           </Conversation>
         </div>
 
-        <SplitHandle handleProps={split.handleProps} onReset={split.reset} />
+        {focusPreview ? null : <SplitHandle handleProps={split.handleProps} onReset={split.reset} />}
 
         <section
           className={cn(
-            "min-h-0 min-w-0 flex-col p-4 lg:flex lg:flex-1",
+            "min-h-0 min-w-0 flex-1 flex-col px-3 py-2 lg:flex",
             pane === "preview" ? "flex" : "hidden",
           )}
         >
-          <div className="mb-3 flex flex-wrap items-center gap-2">
+          <div className="bezel min-h-0 flex-1">
+            <div className="bezel-core flex h-full min-h-0 flex-col overflow-hidden">
+              <div className="flex h-9 shrink-0 flex-wrap items-center gap-2 border-b border-hairline px-3">
+                <span className="flex gap-1.5" aria-hidden="true">
+                  <span className="h-2.5 w-2.5 rounded-full bg-white/12" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-white/12" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-white/12" />
+                </span>
             <button
               type="button"
               onClick={() => setSheet("preview")}
@@ -285,24 +292,29 @@ export function Workbench({ projectId, navigate }: Props) {
                 href={previewUrl(projectId, version)}
                 target="_blank"
                 rel="noreferrer"
-                className="ml-auto font-mono text-[10px] tracking-[0.16em] text-muted uppercase transition-colors duration-500 hover:text-ink"
+                className="ml-auto font-mono text-[9.5px] tracking-[0.14em] text-muted uppercase transition-colors duration-500 hover:text-ink"
               >
                 新标签页打开 ↗
               </a>
             ) : null}
-          </div>
-
-          <div className="bezel min-h-0 flex-1">
-            <div className="bezel-core flex h-full min-h-0 flex-col overflow-hidden">
-              <div className="flex h-9 shrink-0 items-center gap-2 border-b border-hairline px-4">
-                <span className="flex gap-1.5" aria-hidden="true">
-                  <span className="h-2.5 w-2.5 rounded-full bg-white/12" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-white/12" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-white/12" />
-                </span>
-                <span className="truncate font-mono text-[10px] text-muted">
-                  {showBuild ? "施工中 · 实时" : `/api/preview/${projectId}${version > 0 ? `?v=${version}` : ""}`}
-                </span>
+                <button
+                  type="button"
+                  onClick={() => setFocusPreview((value) => !value)}
+                  aria-pressed={focusPreview}
+                  title={focusPreview ? "显示对话区" : "专注预览：收起对话区"}
+                  className={cn(
+                    "hidden h-6 w-6 items-center justify-center rounded-full border transition-all duration-500 ease-mass lg:flex",
+                    focusPreview ? "border-brass/60 text-brass" : "border-hairline text-muted hover:text-ink",
+                  )}
+                >
+                  <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5">
+                    {focusPreview ? (
+                      <path d="M5 2L2 7l3 5M9 2l3 5-3 5" strokeLinecap="round" strokeLinejoin="round" />
+                    ) : (
+                      <path d="M2 2h10v10H2zM5 2v10" strokeLinecap="round" strokeLinejoin="round" />
+                    )}
+                  </svg>
+                </button>
               </div>
               {showBuild && snapshot !== null ? (
                 <BuildSheet snapshot={snapshot} draft={draft ?? lastDraft} settled={draft === null && lastDraft !== null} />
@@ -329,13 +341,8 @@ export function Workbench({ projectId, navigate }: Props) {
         </section>
       </div>
 
-      <footer className="shrink-0 border-t border-hairline px-4 py-3 sm:px-6">
+      <footer className="shrink-0 border-t border-hairline px-4 py-1.5 sm:px-5">
         {notice !== null ? <p className="mb-2 text-[12.5px] text-alert">{notice}</p> : null}
-        {snapshot !== null && !snapshot.owned ? (
-          <p className="mb-2 font-mono text-[10px] tracking-[0.14em] text-brass uppercase">
-            只读 · 追问会 fork 出你自己的副本，原项目不动
-          </p>
-        ) : null}
         {askStyle ? (
           <div className="mb-2.5">
             <p className="mb-2 font-mono text-[10px] tracking-[0.14em] text-muted uppercase">
@@ -353,6 +360,7 @@ export function Workbench({ projectId, navigate }: Props) {
                   : "追一句，例如「改成深色，加一个休息倒计时」"
               }
               submitLabel="继续"
+              compact
               busy={active || sending}
               onSubmit={(text, images) => void ask(text, images)}
             />
@@ -362,7 +370,7 @@ export function Workbench({ projectId, navigate }: Props) {
             onClick={() => setAskStyle((value) => !value)}
             aria-pressed={askStyle}
             className={cn(
-              "mb-1 shrink-0 rounded-full border px-4 py-2.5 font-mono text-[10px] tracking-[0.16em] uppercase transition-all duration-500 ease-mass active:scale-[0.97]",
+              "shrink-0 rounded-full border px-3 py-1.5 font-mono text-[10px] tracking-[0.16em] uppercase transition-all duration-500 ease-mass active:scale-[0.97]",
               askStyle ? "border-brass/60 text-brass" : "border-hairline text-muted hover:text-ink",
             )}
           >

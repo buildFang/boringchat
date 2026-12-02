@@ -41,6 +41,8 @@ interface Props {
   disabled?: boolean;
   autoFocus?: boolean;
   allowImages?: boolean;
+  /** 紧凑模式：单行起步、随内容长高，用在寸土寸金的工作台底部。 */
+  compact?: boolean;
   onSubmit: (text: string, images: UploadInput[]) => void;
   hint?: string;
 }
@@ -52,6 +54,7 @@ export function Composer({
   disabled = false,
   autoFocus = false,
   allowImages = true,
+  compact = false,
   onSubmit,
   hint,
 }: Props) {
@@ -121,7 +124,7 @@ export function Composer({
   const ready = !disabled && !busy && (text.trim().length >= 2 || attachments.length > 0);
 
   return (
-    <form onSubmit={submit} className="bezel">
+    <form onSubmit={submit} className={cn("bezel", compact && "p-[3px]")}>
       <div
         onDragOver={(event) => {
           if (!allowImages) return;
@@ -131,7 +134,8 @@ export function Composer({
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
         className={cn(
-          "bezel-core flex flex-col gap-3 p-4 transition-colors duration-300",
+          "bezel-core flex flex-col transition-colors duration-300",
+          compact ? "gap-1.5 p-2" : "gap-3 p-4",
           dragging && "ring-1 ring-brass/60",
         )}
       >
@@ -157,7 +161,11 @@ export function Composer({
           </div>
         ) : null}
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+        <div
+          className={cn(
+            compact ? "flex flex-row items-end gap-2" : "flex flex-col gap-3 sm:flex-row sm:items-end",
+          )}
+        >
           <label className="sr-only" htmlFor="composer-input">
             {placeholder}
           </label>
@@ -170,10 +178,20 @@ export function Composer({
             onKeyDown={(event) => {
               if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) submit(event);
             }}
-            rows={2}
+            rows={compact ? 1 : 2}
             maxLength={400}
             placeholder={placeholder}
-            className="min-h-[56px] flex-1 resize-none bg-transparent text-[15px] leading-relaxed text-ink outline-none placeholder:text-muted/70"
+            className={cn(
+              "flex-1 resize-none bg-transparent leading-relaxed text-ink outline-none placeholder:text-muted/70",
+              compact ? "min-h-[30px] max-h-[104px] py-1 text-[14px]" : "min-h-[56px] text-[15px]",
+            )}
+            style={compact ? { height: "auto" } : undefined}
+            onInput={(event) => {
+              if (!compact) return;
+              const element = event.currentTarget;
+              element.style.height = "auto";
+              element.style.height = `${Math.min(104, element.scrollHeight)}px`;
+            }}
           />
           <div className="flex shrink-0 items-center gap-2">
             {allowImages ? (
@@ -195,7 +213,10 @@ export function Composer({
                   disabled={disabled || busy || attachments.length >= MAX_IMAGES}
                   aria-label="添加参考图"
                   title="添加参考图（也可以直接粘贴或拖进来）"
-                  className="flex h-10 w-10 items-center justify-center rounded-full border border-hairline text-muted transition-all duration-500 ease-mass hover:border-ink/30 hover:text-ink active:scale-[0.97] disabled:opacity-35"
+                  className={cn(
+                    "flex items-center justify-center rounded-full border border-hairline text-muted transition-all duration-500 ease-mass hover:border-ink/30 hover:text-ink active:scale-[0.97] disabled:opacity-35",
+                    compact ? "h-8 w-8" : "h-10 w-10",
+                  )}
                 >
                   <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4">
                     <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
@@ -209,7 +230,8 @@ export function Composer({
               type="submit"
               disabled={!ready}
               className={cn(
-                "group flex items-center gap-3 rounded-full bg-ink py-2.5 pr-2.5 pl-6 text-[14px] font-medium text-canvas",
+                "group flex items-center gap-3 rounded-full bg-ink text-[14px] font-medium text-canvas",
+                compact ? "py-1 pr-1 pl-4" : "py-2.5 pr-2.5 pl-6",
                 "transition-all duration-700 ease-mass active:scale-[0.98]",
                 "disabled:cursor-not-allowed disabled:bg-raised disabled:text-muted",
               )}
@@ -217,7 +239,10 @@ export function Composer({
               <span>{busy ? "生成中" : submitLabel}</span>
               <span
                 aria-hidden="true"
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-canvas/10 transition-transform duration-700 ease-mass group-hover:translate-x-0.5 group-hover:-translate-y-px group-hover:scale-105"
+                className={cn(
+                  "flex items-center justify-center rounded-full bg-canvas/10 transition-transform duration-700 ease-mass group-hover:translate-x-0.5 group-hover:-translate-y-px group-hover:scale-105",
+                  compact ? "h-6 w-6" : "h-8 w-8",
+                )}
               >
                 <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.6">
                   <path d="M3 11L11 3M11 3H5M11 3V9" strokeLinecap="round" strokeLinejoin="round" />

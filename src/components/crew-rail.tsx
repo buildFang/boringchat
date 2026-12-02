@@ -36,8 +36,22 @@ export function CrewRail({ phase, lanes, round, elapsed }: Props) {
   const doneCount = states.filter((state) => state === "done").length;
   const failed = states.includes("failed") || phase === "failed";
 
+  const current = activeIndex >= 0 ? STEPS[activeIndex] : null;
+
   return (
-    <div className="flex flex-wrap items-center gap-x-1 gap-y-2">
+    <>
+      {/* 窄屏只留一行摘要，四个 chip 换行会把预览挤没。 */}
+      <div className="flex items-center gap-2 sm:hidden">
+        {current !== null ? <Loader size={12} className="text-brass" /> : null}
+        <span className="text-[11.5px] text-ink/85">
+          {failed ? "失败" : phase === "done" ? "已完成" : current !== null ? current.label : "待命"}
+        </span>
+        {current !== null && elapsed !== null ? (
+          <span className="font-mono text-[9.5px] text-brass tabular-nums">{elapsed}s</span>
+        ) : null}
+        <span className="font-mono text-[9.5px] tracking-[0.14em] text-muted uppercase">{doneCount}/4</span>
+      </div>
+      <div className="hidden flex-wrap items-center gap-x-1 gap-y-2 sm:flex">
       {STEPS.map((step, index) => {
         const state = states[index];
         const isCurrent = index === activeIndex;
@@ -53,8 +67,9 @@ export function CrewRail({ phase, lanes, round, elapsed }: Props) {
               />
             ) : null}
             <div
+              title={step.who}
               className={cn(
-                "flex items-center gap-2 rounded-full border px-3 py-1.5 transition-all duration-700 ease-mass",
+                "flex items-center gap-1.5 rounded-full border px-2.5 py-1 transition-all duration-700 ease-mass",
                 isCurrent
                   ? "border-brass/60 bg-brass/12"
                   : state === "done"
@@ -64,38 +79,33 @@ export function CrewRail({ phase, lanes, round, elapsed }: Props) {
                       : "border-hairline/60 opacity-55",
               )}
             >
-              <span className="flex h-4 w-4 items-center justify-center" aria-hidden="true">
+              <span className="flex h-3.5 w-3.5 items-center justify-center" aria-hidden="true">
                 {state === "working" ? (
-                  <Loader size={13} className="text-brass" />
+                  <Loader size={12} className="text-brass" />
                 ) : state === "done" ? (
-                  <CheckIcon size={13} className="text-signal" />
+                  <CheckIcon size={12} className="text-signal" />
                 ) : state === "failed" ? (
-                  <XIcon size={13} className="text-alert" />
+                  <XIcon size={12} className="text-alert" />
                 ) : (
                   <CircleIcon size={9} className="text-muted" />
                 )}
               </span>
-              <span className="flex flex-col leading-none">
-                {isCurrent ? (
-                  <Shimmer className="text-[12px] font-medium" duration={1.6}>
-                    {step.label}
-                  </Shimmer>
-                ) : (
-                  <span
-                    className={cn(
-                      "text-[12px]",
-                      state === "done" ? "text-ink/80" : state === "failed" ? "text-alert" : "text-muted",
-                    )}
-                  >
-                    {step.label}
-                  </span>
-                )}
-                <span className="mt-0.5 font-mono text-[8.5px] tracking-[0.14em] text-muted uppercase">
-                  {step.who}
+              {isCurrent ? (
+                <Shimmer className="text-[11.5px] font-medium" duration={1.6}>
+                  {step.label}
+                </Shimmer>
+              ) : (
+                <span
+                  className={cn(
+                    "text-[11.5px]",
+                    state === "done" ? "text-ink/80" : state === "failed" ? "text-alert" : "text-muted",
+                  )}
+                >
+                  {step.label}
                 </span>
-              </span>
+              )}
               {isCurrent && elapsed !== null ? (
-                <span className="ml-1 font-mono text-[10px] text-brass tabular-nums">{elapsed}s</span>
+                <span className="font-mono text-[9.5px] text-brass tabular-nums">{elapsed}s</span>
               ) : null}
             </div>
           </div>
@@ -103,7 +113,7 @@ export function CrewRail({ phase, lanes, round, elapsed }: Props) {
       })}
       <div className="ml-auto flex items-center gap-3 pl-2">
         {phase === "revise" ? (
-          <span className="rounded-full border border-brass/50 px-2.5 py-1 font-mono text-[9.5px] tracking-[0.14em] text-brass uppercase">
+          <span className="rounded-full border border-brass/50 px-2 py-0.5 font-mono text-[9.5px] tracking-[0.14em] text-brass uppercase">
             返修中
           </span>
         ) : null}
@@ -119,6 +129,7 @@ export function CrewRail({ phase, lanes, round, elapsed }: Props) {
           {failed ? "失败" : `${doneCount} / 4`}
         </span>
       </div>
-    </div>
+      </div>
+    </>
   );
 }
