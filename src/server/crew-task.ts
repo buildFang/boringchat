@@ -42,7 +42,19 @@ async function ensureSession(
 ): Promise<ConversationId> {
   const crew = await runtime.snapshot(CrewDoc, ROOT_CONVERSATION_ID, context);
   const existing = decodeConversationId(crew?.sessions[role] ?? 0);
-  if (existing !== null) return existing;
+  if (existing !== null) {
+    // 会话存的是模型引用。换了端点或从演示模式切到真实模型后，旧引用解析不到，
+    // 会以 no_model 结束。每轮把模型与提示词对齐到当前配置。
+    await runtime.commit(async (tx) => {
+      await configure(tx, existing, {
+        model: input.model ?? undefined,
+        instructions: ROLE_INSTRUCTIONS[role],
+        maxTurns: ROLE_MAX_TURNS[role],
+      });
+      return undefined;
+    }, context);
+    return existing;
+  }
 
   let created: ConversationId | null = null;
   await runtime.commit(async (tx) => {

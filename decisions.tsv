@@ -75,3 +75,8 @@ time	decision	why	evidence	outcome
 2026-12-03T05:30	每版存下当时的施工图	write_app 捕获 plan 进 artifact 与 previous	新增 /plan?v=N 路由，artifact 文档升 v2 带 migrate	旧记录补 plan:null，接口 200
 2026-12-03T05:35	点版本跳到对应对话	write_app 回执解析出 version，工具行挂 id=atoms-vN	实测点 v3 滚动 2953->1748，锚点居中并高亮	预览与施工图下都生效
 2026-12-03T05:40	发现一个项目 DO 无法重开	p-cqlv_KJ-prT5「做一个扫雷的变异版游戏」state/plan 都 500	pi.live 重放抛 PathError，Lifecycle recoveryLoop 每 3 秒重试	未动用户数据，待用户决定隔离或重置
+2026-12-03T05:50	发送后把新消息吸到顶部	用户往上翻着看历史时发消息，粘底不跟随，新消息只露个头	先试 scrollIntoView 与手改 scrollTop 都被库抢回	改用 targetScrollTop 钩子 + scrollToBottom
+2026-12-03T05:55	生成中补 55vh 底部留白	没有下方空间，最后一条永远滚不到顶	ConversationContent active 时 pb-[55vh]	实测距顶 12px 稳定 9 秒
+2026-12-03T06:00	旧会话每轮对齐当前模型	演示模式建的会话存 atoms-demo 引用，接真实模型后 no_model	实测 p-HfyowJgqCYR7 报 Model atoms-demo/offline-crew is not available	ensureSession 每轮 configure，改后正常生成
+2026-12-03T06:05	路由兜住打不开的项目对象	坏 DO 每次访问崩，500 抛给界面	guard() 返回 503 加说明	实测坏项目 503 可读，画廊 200 列出 14 项
+2026-12-03T06:10	关掉开发服务器全屏错误遮罩	后台重试每 3 秒抛错，遮罩反复盖住整个应用	server.hmr.overlay=false，错误仍打终端	实测 overlay 不再出现，吸顶效果可见

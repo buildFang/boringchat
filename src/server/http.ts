@@ -82,3 +82,16 @@ export async function ensureSeed(id: string): Promise<boolean> {
   });
   return true;
 }
+
+/**
+ * 项目对象打不开时不要把 500 抛给界面。
+ * 存储损坏的对象每次访问都会崩，路由这里兜住，给一条能读的说明。
+ */
+export async function guard<T>(c: Context, run: () => Promise<T>): Promise<T | Response> {
+  try {
+    return await run();
+  } catch (cause) {
+    console.error("[atoms] 项目对象访问失败", cause);
+    return problem(c, 503, "这个项目暂时打不开，运行状态读取失败。可以重新生成一版。");
+  }
+}

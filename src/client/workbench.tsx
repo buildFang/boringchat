@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useStickToBottomContext } from "use-stick-to-bottom";
 import { Composer } from "../components/composer";
 import { CrewRail } from "../components/crew-rail";
 import { BuildSheet } from "../components/build-sheet";
@@ -22,6 +23,33 @@ interface Props {
   navigate: (to: string) => void;
 }
 
+/**
+ * 发送后把新消息吸到可视区顶部。
+ * 走库自己的 scrollToBottom：配合 Conversation 的 targetScrollTop 覆盖，
+ * 它会把「底部」解释成这条消息的顶部，之后回答在下面长出来时视图不动。
+ */
+function PinToLastUser({
+  userCount,
+  pending,
+  pinned,
+}: {
+  userCount: number;
+  pending: RefObject<boolean>;
+  pinned: RefObject<boolean>;
+}) {
+  const { scrollToBottom } = useStickToBottomContext();
+  const seen = useRef(0);
+  useEffect(() => {
+    if (userCount > seen.current && pending.current) {
+      pending.current = false;
+      pinned.current = true;
+      requestAnimationFrame(() => scrollToBottom());
+    }
+    seen.current = userCount;
+  }, [userCount, pending, pinned, scrollToBottom]);
+  return null;
+}
+
 export function Workbench({ projectId, navigate }: Props) {
   const { snapshot, link, error, refresh } = useSession(projectId);
   const [version, setVersion] = useState(0);
@@ -42,10 +70,21 @@ export function Workbench({ projectId, navigate }: Props) {
   const draft = snapshot?.draft ?? null;
   const [lastDraft, setLastDraft] = useState<Draft | null>(null);
   const [plan, setPlan] = useState<Plan | null>(null);
+  /** 刚发过一句：等它出现在对话里，就把它吸到可视区顶部。 */
+  const pendingPin = useRef(false);
+  /** true 时把粘底目标改成最后一条用户消息的顶部。 */
+  const pinned = useRef(false);
   useEffect(() => {
     if (draft !== null) setLastDraft(draft);
   }, [draft]);
   const lanes = useMemo(() => snapshot?.lanes ?? [], [snapshot?.lanes]);
+  const userCount = useMemo(
+    () =>
+      snapshot?.lanes
+        .find((lane) => lane.role === "producer")
+        ?.messages.filter((message) => message.kind === "user").length ?? 0,
+    [snapshot?.lanes],
+  );
 
   const visitedTitle = snapshot?.title ?? null;
   const visitedStyle = snapshot?.style ?? null;
@@ -76,6 +115,8 @@ export function Workbench({ projectId, navigate }: Props) {
     setFollow(true);
     setLastDraft(null);
     setPlan(null);
+    pendingPin.current = false;
+    pinned.current = false;
   }, [projectId]);
 
   // 施工图按选中的版本取当时的方案，切版本就换一份。
@@ -111,6 +152,7 @@ export function Workbench({ projectId, navigate }: Props) {
   const canPreview = latest > 0 && version > 0;
 
   async function ask(text: string, images: UploadInput[] = [], override: StyleId | null = style) {
+    pendingPin.current = true;
     setSending(true);
     setNotice(null);
     try {
@@ -234,14 +276,28 @@ export function Workbench({ projectId, navigate }: Props) {
             pane === "crew" ? "flex" : "hidden",
           )}
         >
-          <Conversation className="min-h-0 flex-1">
-            <ConversationContent className="gap-3 px-4 py-4">
+          <Conversation
+            className="min-h-0 flex-1"
+            targetScrollTop={(target, { contentElement }) => {
+              if (!pinned.current) return target;
+              const nodes = contentElement.querySelectorAll("[data-atoms-user]");
+              const last = nodes[nodes.length - 1];
+              if (last === undefined) return target;
+              return (
+                last.getBoundingClientRect().top - contentElement.getBoundingClientRect().top - 12
+              );
+            }}
+          >
+            <PinToLastUser userCount={userCount} pending={pendingPin} pinned={pinned} />
+            <ConversationContent className={cn("gap-3 px-4 py-4", active && "pb-[55vh]")}>
               {snapshot !== null ? <ChatThread snapshot={snapshot} projectId={projectId} /> : null}
               {error !== null ? (
                 <p className="rounded-xl border border-alert/40 bg-alert/10 px-3 py-2 text-[12px] text-alert">{error}</p>
               ) : null}
             </ConversationContent>
-            <ConversationScrollButton className="border-brass/50 bg-canvas/90 text-brass" />
+            <span onPointerDown={() => (pinned.current = false)}>
+              <ConversationScrollButton className="border-brass/50 bg-canvas/90 text-brass" />
+            </span>
           </Conversation>
           <div className="hidden shrink-0 border-t border-hairline p-2.5 lg:block">{composer(true)}</div>
         </div>

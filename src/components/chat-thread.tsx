@@ -178,7 +178,12 @@ export function ChatThread({ snapshot, projectId }: { snapshot: Snapshot; projec
           const message = run.messages[0];
           if (message === undefined || message.kind !== "user") return null;
           return (
-            <Message key={run.key} from="user" className="max-w-[86%]">
+            <Message
+              key={run.key}
+              from="user"
+              data-atoms-user=""
+              className="max-w-[86%] scroll-mt-3"
+            >
               <MessageContent>
                 {message.text !== "" ? <MessageResponse>{message.text}</MessageResponse> : null}
                 {message.images.length > 0 ? (

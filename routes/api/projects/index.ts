@@ -19,7 +19,10 @@ export const GET = defineHandler(async (c) => {
 
   const mine: ProjectCard[] = [];
   for (const row of rows) {
-    const card = await AtomsProject.get(row.id).card();
+    // 单个项目对象打不开时退回 D1 里的索引信息，别拖垮整个画廊。
+    const card = await AtomsProject.get(row.id)
+      .card()
+      .catch(() => ({ title: row.title, version: row.version, updatedAt: row.updatedAt, style: null }));
     mine.push({
       id: row.id,
       title: card.title || row.title,
