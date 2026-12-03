@@ -24,6 +24,7 @@
 | `POST /api/projects/:id/messages` | `{ text: string, style?: StyleId, images?: UploadInput[] }` | `{ accepted: true, id }` | 非 owner 先 fork |
 | `POST /api/projects/:id/abort` | 无 | `{ aborted: true }` | owner |
 | `POST /api/projects/:id/recover` | 无 | `{ removed: number }` | owner |
+| `POST /api/projects/:id/reset` | 无 | `{ reset: true, input }` | owner |
 | `DELETE /api/projects/:id` | 无 | `{ deleted: true }` | owner；seed 拒绝 |
 | `GET /api/preview/:id` | 无 | `text/html`，查询参数 `v` 选版本 | 知道 id 即可 |
 | `GET /api/projects/:id/image/:imageId` | 无 | 图片字节，`immutable` 缓存 | 知道 id 即可 |
@@ -262,3 +263,5 @@ shell 环境变量覆盖 `.env`。生产用 `void secret put`。
 `POST /api/projects/:id/recover` 只删这张调度表里的行并清掉闹钟，**转录、需求、设计、产物一个字不动**。它刻意不调 `lifecycle.start()`——那会去开 Pi，而开 Pi 正是崩的地方。下次提交任务时唤醒作业自动重建，所以这一步是可自愈的。
 
 项目本身仍然打不开（读接口返回 503），要恢复内容得重置或补一条重建路径。
+
+`POST /api/projects/:id/reset` 走另一条路：**不开 Pi**。它直接按存储里的 base + delta 重放 `atoms.meta` 拿回原始需求，然后 `deleteAll` 连同调度作业一起清空，主动 abort 让对象重启，再按原需求重建。适用于 wipe 那条路也走不通的场合——对象清理只删这个项目的存储，其他项目不受影响。
