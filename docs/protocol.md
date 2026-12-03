@@ -23,6 +23,7 @@
 | `GET /api/projects/:id/events` | 无 | SSE，事件名 `snapshot`，数据是 `Snapshot` | 知道 id 即可 |
 | `POST /api/projects/:id/messages` | `{ text: string, style?: StyleId, images?: UploadInput[] }` | `{ accepted: true, id }` | 非 owner 先 fork |
 | `POST /api/projects/:id/abort` | 无 | `{ aborted: true }` | owner |
+| `POST /api/projects/:id/recover` | 无 | `{ removed: number }` | owner |
 | `DELETE /api/projects/:id` | 无 | `{ deleted: true }` | owner；seed 拒绝 |
 | `GET /api/preview/:id` | 无 | `text/html`，查询参数 `v` 选版本 | 知道 id 即可 |
 | `GET /api/projects/:id/image/:imageId` | 无 | 图片字节，`immutable` 缓存 | 知道 id 即可 |
@@ -253,3 +254,11 @@ shell 环境变量覆盖 `.env`。生产用 `void secret put`。
 `write_app` 的回执文本里带版本号，投影时解析成 `LaneMessage.version`。对话里那条工具调用因此有 `id="atoms-vN"` 锚点，点版本 chip 就滚到写出这一版的那一轮并高亮一下。
 
 `atoms.artifact` 升到 version 2，`migrate` 给旧记录补 `plan: null`，下游不会拿到 undefined。
+
+## 停掉打不开的项目的后台重试
+
+存储损坏时 Pi 开不起来，`cf_agents_jobs` 里那条 `pi-wake` 作业带 `recovery_loop`，会每隔几秒重试一次：空转、刷日志、还在发模型请求。
+
+`POST /api/projects/:id/recover` 只删这张调度表里的行并清掉闹钟，**转录、需求、设计、产物一个字不动**。它刻意不调 `lifecycle.start()`——那会去开 Pi，而开 Pi 正是崩的地方。下次提交任务时唤醒作业自动重建，所以这一步是可自愈的。
+
+项目本身仍然打不开（读接口返回 503），要恢复内容得重置或补一条重建路径。

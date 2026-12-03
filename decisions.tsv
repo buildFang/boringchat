@@ -80,3 +80,5 @@ time	decision	why	evidence	outcome
 2026-12-03T06:00	旧会话每轮对齐当前模型	演示模式建的会话存 atoms-demo 引用，接真实模型后 no_model	实测 p-HfyowJgqCYR7 报 Model atoms-demo/offline-crew is not available	ensureSession 每轮 configure，改后正常生成
 2026-12-03T06:05	路由兜住打不开的项目对象	坏 DO 每次访问崩，500 抛给界面	guard() 返回 503 加说明	实测坏项目 503 可读，画廊 200 列出 14 项
 2026-12-03T06:10	关掉开发服务器全屏错误遮罩	后台重试每 3 秒抛错，遮罩反复盖住整个应用	server.hmr.overlay=false，错误仍打终端	实测 overlay 不再出现，吸顶效果可见
+2026-12-03T10:15	定位崩溃循环的确切来源	只有 p-cqlv_KJ-prT5 的 cf_agents_jobs 有 pi-wake，recovery_loop=1，逾期 20 秒	读 DO sqlite 确认	与用户 bun dev 日志一致
+2026-12-03T10:20	加 stopRetry：只删调度行不开 Pi	abort 也 500，因为 DO 崩在 open 阶段；调度表是宿主自己的	新增 POST /recover，owner 门控	代码就绪，未执行——用户只问了「怎么了」，没授权动数据

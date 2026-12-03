@@ -293,6 +293,21 @@ class AtomsProjectObject extends DurableObject<ProjectEnv> {
     return found === undefined ? null : { mimeType: found.mimeType, data: found.data };
   }
 
+  /**
+   * 停掉这个项目的后台重试，不碰任何内容。
+   * 存储损坏时 Pi 打不开，唤醒作业会每隔几秒重试一次，空转烧钱还刷屏。
+   * 这里只删调度行——它是宿主自己的表，下次提交任务时会自动重建。
+   * 刻意不调 lifecycle.start()：那会去开 Pi，而开 Pi 正是崩的地方。
+   */
+  async stopRetry(): Promise<{ removed: number }> {
+    const before = this.ctx.storage.sql
+      .exec("SELECT COUNT(*) AS n FROM cf_agents_jobs")
+      .one();
+    this.ctx.storage.sql.exec("DELETE FROM cf_agents_jobs");
+    await this.ctx.storage.deleteAlarm();
+    return { removed: Number(before.n) };
+  }
+
   async wipe(): Promise<void> {
     await this.harness.dispose();
     await this.ctx.storage.deleteAll();
