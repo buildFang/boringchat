@@ -189,4 +189,6 @@ AI 交互组件用 shadcn 的 AI Elements（`https://registry.ai-sdk.dev/{name}.
 
 存储损坏的 Durable Object 每次访问都崩。路由用 `guard()` 兜住，返回 503 加一句能读的说明，而不是把 500 抛给界面。画廊逐个取卡片时也各自兜错，一个坏项目退回 D1 里的索引信息，不影响其余项目。
 
+删除坏项目另有兜底：正常删除要先 `dispose()`，那会去开 Pi；开 Pi 崩的对象删不掉。所以 catch 之后改走 `deleteStorage()`——不碰 Pi，`deleteAll()` 加删闹钟。调度作业随之清掉，无限重试从源头断掉。
+
 开发服务器关掉全屏错误遮罩（`server.hmr.overlay: false`）：后台对象的重试每几秒抛一次错，遮罩会反复盖住整个应用。错误照常打进终端，一条不少。

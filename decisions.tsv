@@ -84,3 +84,5 @@ time	decision	why	evidence	outcome
 2026-12-03T10:20	加 stopRetry：只删调度行不开 Pi	abort 也 500，因为 DO 崩在 open 阶段；调度表是宿主自己的	新增 POST /recover，owner 门控	代码就绪，未执行——用户只问了「怎么了」，没授权动数据
 2026-12-03T10:30	用户授权后执行 recover	只删调度行，不动内容	POST /recover 返回 {"removed":1}	40 秒后调度作业总数 0，循环没复活
 2026-12-03T10:31	核对内容完好与其他项目不受影响	停重试不该有副作用	扫雷项目仍有 24 文档 14 转录条目 4 会话	画廊 200 列出 14 项，好项目 state 200 v1
+2026-12-03T10:40	删除路由加 deleteStorage 兜底	坏对象开不了 Pi，正常删除的 dispose 会跟着崩	wipe 失败 catch 后走 deleteStorage	实测 DELETE 200，循环从源头断掉
+2026-12-03T10:42	用户选了直接删除扫雷项目	重置或隔离都会留一个打不开的项目，删除最干净	DELETE 返回 deleted:true，D1 行已删	30/45 秒后调度作业均为 0，画廊 14 项无扫雷

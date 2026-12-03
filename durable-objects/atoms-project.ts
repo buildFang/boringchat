@@ -308,9 +308,68 @@ class AtomsProjectObject extends DurableObject<ProjectEnv> {
     return { removed: Number(before.n) };
   }
 
+  /**
+   * 重置：不开 Pi 直接清空存储，再按原需求重建。
+   * 开 Pi 正是崩的地方，所以 wipe 那条路走不通时用这一条。
+   * deleteAll 连同调度作业一起清掉，然后 abort 让下一次请求拿到全新实例。
+   */
+  async resetStorage(): Promise<InitInput | null> {
+    const input = this.readMetaFromSql();
+    if (input === null) return null;
+    await this.ctx.storage.deleteAll();
+    await this.ctx.storage.deleteAlarm();
+    // 存储已空，实例上还挂着旧 Pi 的订阅。强制重启拿一个干净实例。
+    this.ctx.abort("atoms: reset");
+    return input;
+  }
+
+  /** 不经过 Pi，直接按存储里的 base + delta 重放 atoms.meta。 */
+  readMetaFromSql(): InitInput | null {
+    const rows = Array.from(
+      this.ctx.storage.sql.exec(
+        `SELECT d.id AS documentId, r.kind AS revKind, r.content AS content
+         FROM pi_documents d JOIN pi_document_revisions r ON r.document_id = d.id
+         WHERE d.kind = '"atoms.meta"' ORDER BY d.id, r.seq`,
+      ) as Iterable<{ documentId: number; revKind: string; content: string }>,
+    );
+    const groups = new Map<number, { base: boolean; meta: Record<string, unknown> }>();
+    for (const row of rows) {
+      const group = groups.get(row.documentId) ?? { base: false, meta: {} };
+      if (row.revKind === "base") {
+        group.base = true;
+        group.meta = JSON.parse(row.content);
+      } else if (group.base) {
+        for (const op of JSON.parse(row.content) as [string, [string], unknown][]) {
+          if (op[0] === "s") group.meta[op[1][0]] = op[2];
+        }
+      }
+      groups.set(row.documentId, group);
+    }
+    for (const group of groups.values()) {
+      if (!group.base || typeof group.meta.prompt !== "string" || group.meta.prompt === "") continue;
+      return {
+        prompt: group.meta.prompt,
+        title: typeof group.meta.title === "string" ? group.meta.title : "未命名",
+        style: typeof group.meta.style === "string" ? (group.meta.style as InitInput["style"]) : null,
+        seed: group.meta.seed === true,
+      };
+    }
+    return null;
+  }
+
   async wipe(): Promise<void> {
     await this.harness.dispose();
     await this.ctx.storage.deleteAll();
+  }
+
+  /**
+   * 给打不开的项目用：不碰 Pi，直接清掉整个存储。
+   * wipe() 要先 dispose，那会去开 Pi，而开 Pi 正是崩的地方。
+   * 刻意不调 lifecycle.start()——原生 RPC 不过它的分发，Pi 不会因此开机。
+   */
+  async deleteStorage(): Promise<void> {
+    await this.ctx.storage.deleteAll();
+    await this.ctx.storage.deleteAlarm();
   }
 }
 
