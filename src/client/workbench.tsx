@@ -60,7 +60,10 @@ export function Workbench({ projectId, navigate }: Props) {
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [elapsed, setElapsed] = useState(0);
+  const [abortArmed, setAbortArmed] = useState(false);
+  const [abortCountdown, setAbortCountdown] = useState(0);
   const startedAt = useRef<number | null>(null);
+  const abortTimer = useRef<number | null>(null);
   const split = useSplitRatio("atoms.split");
   const [focusPreview, setFocusPreview] = useState(false);
 
@@ -96,6 +99,50 @@ export function Workbench({ projectId, navigate }: Props) {
   useEffect(() => {
     if (follow && latest > 0) setVersion(latest);
   }, [latest, follow]);
+
+  // 中止是拆掉进行中的工作，得先问一句。6 秒不确认就自动收回。
+  useEffect(() => {
+    if (!abortArmed) {
+      if (abortTimer.current !== null) {
+        clearTimeout(abortTimer.current);
+        abortTimer.current = null;
+      }
+      return;
+    }
+    setAbortCountdown(6);
+    const tick = setInterval(() => {
+      setAbortCountdown((value) => {
+        if (value <= 1) {
+          setAbortArmed(false);
+          return 0;
+        }
+        return value - 1;
+      });
+    }, 1000);
+    return () => clearInterval(tick);
+  }, [abortArmed]);
+
+  useEffect(() => {
+    if (!active) setAbortArmed(false);
+  }, [active]);
+
+  function askAbort() {
+    setAbortArmed(true);
+  }
+
+  function cancelAbort() {
+    setAbortArmed(false);
+  }
+
+  async function confirmAbort() {
+    setAbortArmed(false);
+    try {
+      await abortRun(projectId);
+      refresh();
+    } catch {
+      // 中止失败让轮继续跑，静默即可。
+    }
+  }
 
   useEffect(() => {
     if (!active) {
@@ -232,10 +279,35 @@ export function Workbench({ projectId, navigate }: Props) {
             </p>
           </div>
           <CrewRail phase={phase} lanes={lanes} round={snapshot?.round ?? 0} elapsed={active ? elapsed : null} />
-          {active && snapshot?.owned ? (
+          {active && snapshot?.owned && abortArmed ? (
+            <span
+              role="group"
+              aria-label="确认中止"
+              className="flex items-center gap-1.5 rounded-full border border-alert/50 bg-alert/10 px-1 py-1 pl-3"
+            >
+              <span className="font-mono text-[9.5px] tracking-[0.14em] text-alert uppercase">
+                中止这轮？{abortCountdown}s
+              </span>
+              <button
+                type="button"
+                onClick={() => void confirmAbort()}
+                autoFocus
+                className="rounded-full bg-alert px-3 py-1 font-mono text-[9.5px] tracking-[0.14em] text-canvas uppercase transition-all duration-500 ease-mass hover:brightness-110 active:scale-[0.97]"
+              >
+                确认
+              </button>
+              <button
+                type="button"
+                onClick={cancelAbort}
+                className="rounded-full px-2.5 py-1 font-mono text-[9.5px] tracking-[0.14em] text-muted uppercase transition-colors duration-500 hover:text-ink"
+              >
+                继续跑
+              </button>
+            </span>
+          ) : active && snapshot?.owned ? (
             <button
               type="button"
-              onClick={() => abortRun(projectId).then(refresh).catch(() => undefined)}
+              onClick={askAbort}
               className="rounded-full border border-alert/45 px-3 py-1 font-mono text-[10px] tracking-[0.16em] text-alert uppercase transition-all duration-500 ease-mass hover:bg-alert/12 active:scale-[0.97]"
             >
               中止
