@@ -25,7 +25,6 @@ export function App() {
   const match = /^\/w\/([^/]+)$/.exec(path);
   return (
     <>
-      <div className="grain" aria-hidden="true" />
       {match === null ? (
         <Home navigate={navigate} theme={theme} onToggleTheme={toggle} />
       ) : (

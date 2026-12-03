@@ -8,6 +8,7 @@ interface Props {
   compact?: boolean;
 }
 
+/** v0 胶囊：白面 + 发丝线 + 全圆。选中时反色，不靠彩度区分。 */
 export function StylePicker({ value, onChange, compact = false }: Props) {
   return (
     <div className={cn("flex flex-wrap", compact ? "gap-1.5" : "gap-2")}>
@@ -16,10 +17,10 @@ export function StylePicker({ value, onChange, compact = false }: Props) {
         onClick={() => onChange(null)}
         aria-pressed={value === null}
         className={cn(
-          "rounded-full border px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.18em] transition-all duration-500 ease-mass",
+          "h-8 rounded-full border px-3.5 text-[13px] transition-colors duration-300",
           value === null
-            ? "border-brass/60 bg-brass/15 text-brass"
-            : "border-hairline text-muted hover:border-ink/30 hover:text-ink",
+            ? "border-ink bg-ink text-canvas"
+            : "border-hairline bg-surface text-muted hover:border-hairline-strong hover:text-ink",
         )}
       >
         自动
@@ -32,18 +33,18 @@ export function StylePicker({ value, onChange, compact = false }: Props) {
           aria-pressed={value === direction.id}
           title={direction.blurb}
           className={cn(
-            "group flex items-center gap-2 rounded-full border px-3 py-1.5 transition-all duration-500 ease-mass active:scale-[0.97]",
+            "flex h-8 items-center gap-2 rounded-full border px-3 transition-colors duration-300",
             value === direction.id
-              ? "border-brass/60 bg-brass/15 text-ink"
-              : "border-hairline text-muted hover:border-ink/30 hover:text-ink",
+              ? "border-ink bg-ink text-canvas"
+              : "border-hairline bg-surface text-muted hover:border-hairline-strong hover:text-ink",
           )}
         >
           <span className="flex overflow-hidden rounded-full" aria-hidden="true">
             {direction.swatch.map((color) => (
-              <span key={color} className="h-2.5 w-2.5" style={{ background: color }} />
+              <span key={color} className="h-2 w-2" style={{ background: color }} />
             ))}
           </span>
-          <span className="text-[12px] tracking-tight">{direction.name}</span>
+          <span>{direction.name}</span>
         </button>
       ))}
     </div>

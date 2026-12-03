@@ -205,13 +205,15 @@ AI 交互组件用 shadcn 的 AI Elements（`https://registry.ai-sdk.dev/{name}.
 
 ## 全局亮暗主题，默认亮色
 
-亮色是给人看的门面：暖纸底、衬线巨标题、胶片颗粒。暗色是干活的仪表：深底高密度。两套都是整站的——首页和工作台共用一组 CSS 变量，切主题不重写组件。
+亮色是给人看的门面：近单色画布、发丝线分层、白面板。暗色是同一套语义翻过来的孪生版：近黑画布、深灰面板、浅色文字。没有强调色，唯一的填充色是近黑。两套都是整站的——首页和工作台共用一组 CSS 变量，切主题不重写组件。
 
-实现是三层：`@theme` 里放亮色令牌当默认；`html.theme-dark` 覆盖同一组变量成暗色；`src/theme.ts` 的 `useTheme()` 把选择记在 localStorage 的 `atoms.theme` 并同步到 `<html>` 的 class 与 `color-scheme`。`applyStoredThemeEarly()` 在 React 渲染前执行，刷新不会闪一下暗色。
+实现是三层：`@theme` 里放亮色令牌当默认；`html.theme-dark` 覆盖同一组变量成暗色；`src/theme.ts` 的 `useTheme()` 把选择记在 localStorage 的 `atoms.theme` 并同步到 `<html>` 的 class 与 `color-scheme`。`applyStoredThemeEarly()` 在 React 渲染前执行，刷新不会闪一下暗色。Tailwind 的 `dark:` 变体用 `@custom-variant` 绑到 `.theme-dark`，不跟系统偏好。
 
-组件里的颜色一律走令牌（`text-ink`、`bg-surface`、`border-hairline`），两套主题自动成立。贝塞尔包边、颗粒透明度、滚动条这些主题相关的样式也做成变量。残留的 `bg-white/12` 之类写死亮色的用法已清掉。
+组件里的颜色一律走令牌（`text-ink`、`bg-surface`、`border-hairline`），两套主题自动成立。滚动条等主题相关的样式也做成变量。
 
-版式取 Editorial Split 加 Z 轴层叠：左边巨型衬线字与输入框，右边三件示例斜置堆叠，hover 摆正。画廊是非对称 bento，第一件占两列。
+版式取 v0：左栏是标题与输入框，下方是三件示例与四张角色卡。卡片没有投影，层级靠发丝线与留白。画廊三列不等宽，第一件占一列半。
+
+设计规范与出处见 `DESIGN.md`。
 
 入场动效走 `useReveal` 的 IntersectionObserver，进视口才加 `is-in`——不挂 window 的 scroll 监听。动画只改 transform 与 opacity；颗粒纹理固定在 `pointer-events-none` 层。
 

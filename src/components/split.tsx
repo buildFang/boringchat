@@ -105,7 +105,7 @@ export function SplitHandle({ handleProps, onReset }: { handleProps: Record<stri
         "focus-visible:outline-none",
       )}
     >
-      <span className="h-14 w-[3px] rounded-full bg-hairline transition-colors duration-300 group-hover:bg-brass/70 group-focus-visible:bg-brass" />
+      <span className="h-14 w-[3px] rounded-full bg-hairline transition-colors duration-300 group-hover:bg-ink/70 group-focus-visible:bg-ink" />
     </div>
   );
 }

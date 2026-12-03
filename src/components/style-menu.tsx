@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { cn } from "@/lib/utils";
 import { STYLE_DIRECTIONS, STYLE_LIST } from "../shared/styles";
@@ -21,24 +22,22 @@ export function StyleMenu({ value, disabled = false, onPick }: Props) {
         disabled={disabled}
         title={disabled ? "生成中，等这一轮结束再换" : "换个风格重做一版"}
         className={cn(
-          "flex h-8 items-center gap-1.5 rounded-full border px-2.5 transition-all duration-500 ease-mass active:scale-[0.97] disabled:opacity-40",
-          open ? "border-brass/60 text-brass" : "border-hairline text-muted hover:border-ink/30 hover:text-ink",
+          "flex h-8 items-center gap-1.5 rounded-full border px-2.5 transition-colors duration-300 disabled:opacity-40",
+          open
+            ? "border-ink bg-ink text-canvas"
+            : "border-hairline bg-surface text-muted hover:border-hairline-strong hover:text-ink",
         )}
       >
         <span className="flex overflow-hidden rounded-full" aria-hidden="true">
-          {(current?.swatch ?? ["#2a2a2e", "#8d8d86", "#ededea"]).map((color) => (
-            <span key={color} className="h-2.5 w-2.5" style={{ background: color }} />
+          {(current?.swatch ?? ["#e4e4e7", "#4d4d4d", "#171717"]).map((color) => (
+            <span key={color} className="h-2 w-2" style={{ background: color }} />
           ))}
         </span>
-        <span className="max-w-[72px] truncate text-[11.5px]">{current?.name ?? "风格"}</span>
-        <svg width="9" height="9" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
-          <path d="M2 4l3 3 3-3" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <span className="max-w-[72px] truncate text-[12px]">{current?.name ?? "风格"}</span>
+        <ChevronDown size={11} strokeWidth={1.5} aria-hidden="true" />
       </PopoverTrigger>
       <PopoverContent align="start" side="top" className="w-[268px] p-2">
-        <p className="px-1.5 pb-1.5 font-mono text-[9.5px] tracking-[0.16em] text-muted uppercase">
-          点一个，立刻用它重做一版
-        </p>
+        <p className="px-1.5 pb-2 text-[12px] text-muted">点一个，立刻用它重做一版</p>
         <div className="grid grid-cols-2 gap-1">
           {STYLE_LIST.map((direction) => (
             <button
@@ -50,13 +49,15 @@ export function StyleMenu({ value, disabled = false, onPick }: Props) {
               }}
               title={direction.blurb}
               className={cn(
-                "flex items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors duration-300",
-                value === direction.id ? "bg-brass/15 text-ink" : "text-muted hover:bg-raised hover:text-ink",
+                "flex items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors duration-300",
+                value === direction.id
+                  ? "bg-ink text-canvas"
+                  : "text-muted hover:bg-raised hover:text-ink",
               )}
             >
               <span className="flex shrink-0 overflow-hidden rounded-full" aria-hidden="true">
                 {direction.swatch.map((color) => (
-                  <span key={color} className="h-2.5 w-2.5" style={{ background: color }} />
+                  <span key={color} className="h-2 w-2" style={{ background: color }} />
                 ))}
               </span>
               <span className="truncate text-[12px]">{direction.name}</span>

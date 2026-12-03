@@ -1,4 +1,4 @@
-import { ArrowUpRight, ImagePlus } from "lucide-react";
+import { ArrowUpRight, ImagePlus, X } from "lucide-react";
 import { useId, useRef, useState, type ClipboardEvent, type DragEvent, type FormEvent, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import type { UploadInput } from "../shared/protocol";
@@ -130,9 +130,65 @@ export function Composer({
   }
 
   const ready = !disabled && !busy && (text.trim().length >= 2 || attachments.length > 0);
+  const inline = compact && !stacked;
+
+  const attachButton = allowImages ? (
+    <>
+      <input
+        ref={fileInput}
+        type="file"
+        accept="image/png,image/jpeg,image/webp,image/gif"
+        multiple
+        className="hidden"
+        onChange={(event) => {
+          void addFiles(Array.from(event.target.files ?? []));
+          event.target.value = "";
+        }}
+      />
+      <button
+        type="button"
+        onClick={() => fileInput.current?.click()}
+        disabled={disabled || busy || attachments.length >= MAX_IMAGES}
+        aria-label="添加参考图"
+        title="添加参考图（也可以直接粘贴或拖进来）"
+        className={cn(
+          "flex items-center justify-center rounded-full border border-hairline text-muted transition-colors duration-300",
+          "hover:border-hairline-strong hover:text-ink disabled:opacity-35",
+          compact ? "h-8 w-8" : "h-9 w-9",
+        )}
+      >
+        <ImagePlus size={15} strokeWidth={1.5} />
+      </button>
+    </>
+  ) : null;
+
+  const submitButton = (
+    <button
+      type="submit"
+      disabled={!ready}
+      className={cn(
+        "group flex items-center gap-2.5 rounded-full bg-ink text-[14px] font-medium text-canvas",
+        compact ? "h-8 pl-4" : "h-10 pl-5",
+        stacked && "ml-auto",
+        "transition-opacity duration-300 active:scale-[0.98]",
+        "disabled:cursor-not-allowed disabled:bg-raised disabled:text-muted",
+      )}
+    >
+      <span>{busy ? "生成中" : submitLabel}</span>
+      <span
+        aria-hidden="true"
+        className={cn(
+          "flex items-center justify-center rounded-full bg-canvas/12 transition-transform duration-300 group-hover:translate-x-0.5",
+          compact ? "h-6 w-6" : "h-7 w-7",
+        )}
+      >
+        <ArrowUpRight size={14} strokeWidth={1.6} />
+      </span>
+    </button>
+  );
 
   return (
-    <form onSubmit={submit} className={cn("bezel", compact && "p-[3px]")}>
+    <form onSubmit={submit} className={cn("flex flex-col", compact ? "gap-1" : "gap-2")}>
       <div
         onDragOver={(event) => {
           if (!allowImages) return;
@@ -142,9 +198,9 @@ export function Composer({
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
         className={cn(
-          "bezel-core flex flex-col transition-colors duration-300",
-          compact ? "gap-1.5 p-2" : "gap-3 p-4",
-          dragging && "ring-1 ring-brass/60",
+          "prompt-box flex flex-col",
+          compact ? "gap-1.5 p-1.5" : "gap-2.5 p-3",
+          dragging && "ring-1 ring-ink/50",
         )}
       >
         {attachments.length > 0 ? (
@@ -154,116 +210,57 @@ export function Composer({
                 <img
                   src={attachment.preview}
                   alt={attachment.name}
-                  className="h-14 w-14 rounded-lg border border-hairline object-cover"
+                  className="h-14 w-14 rounded-md border border-hairline object-cover"
                 />
                 <button
                   type="button"
                   aria-label={`移除 ${attachment.name}`}
                   onClick={() => setAttachments((current) => current.filter((item) => item.key !== attachment.key))}
-                  className="absolute -top-1.5 -right-1.5 flex h-4 w-4 items-center justify-center rounded-full border border-hairline bg-canvas text-[9px] text-muted transition-colors duration-300 hover:text-alert"
+                  className="absolute -top-1.5 -right-1.5 flex h-4 w-4 items-center justify-center rounded-full border border-hairline bg-surface text-muted transition-colors duration-300 hover:text-alert"
                 >
-                  ×
+                  <X size={10} strokeWidth={2} />
                 </button>
               </span>
             ))}
           </div>
         ) : null}
 
-        <div
+        <label className="sr-only" htmlFor={inputId}>
+          {placeholder}
+        </label>
+        <textarea
+          id={inputId}
+          value={text}
+          autoFocus={autoFocus}
+          onChange={(event) => setText(event.target.value)}
+          onPaste={onPaste}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) submit(event);
+          }}
+          rows={inline ? 1 : 2}
+          maxLength={400}
+          placeholder={placeholder}
           className={cn(
-            stacked
-              ? "flex flex-col gap-2"
-              : compact
-                ? "flex flex-row items-end gap-2"
-                : "flex flex-col gap-3 sm:flex-row sm:items-end",
+            "w-full resize-none bg-transparent leading-relaxed text-ink outline-none placeholder:text-muted/60",
+            inline ? "min-h-[30px] max-h-[104px] py-1 text-[14px]" : "min-h-[52px] text-[15px]",
           )}
-        >
-          <label className="sr-only" htmlFor={inputId}>
-            {placeholder}
-          </label>
-          <textarea
-            id={inputId}
-            value={text}
-            autoFocus={autoFocus}
-            onChange={(event) => setText(event.target.value)}
-            onPaste={onPaste}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) submit(event);
-            }}
-            rows={compact ? 1 : 2}
-            maxLength={400}
-            placeholder={placeholder}
-            className={cn(
-              "flex-1 resize-none bg-transparent leading-relaxed text-ink outline-none placeholder:text-muted/70",
-              compact ? "min-h-[30px] max-h-[104px] py-1 text-[14px]" : "min-h-[56px] text-[15px]",
-            )}
-            style={compact ? { height: "auto" } : undefined}
-            onInput={(event) => {
-              if (!compact) return;
-              const element = event.currentTarget;
-              element.style.height = "auto";
-              element.style.height = `${Math.min(104, element.scrollHeight)}px`;
-            }}
-          />
-          <div className={cn("flex items-center gap-2", stacked ? "w-full" : "shrink-0")}>
-            {trailing}
-            {allowImages ? (
-              <>
-                <input
-                  ref={fileInput}
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp,image/gif"
-                  multiple
-                  className="hidden"
-                  onChange={(event) => {
-                    void addFiles(Array.from(event.target.files ?? []));
-                    event.target.value = "";
-                  }}
-                />
-                <button
-                  type="button"
-                  onClick={() => fileInput.current?.click()}
-                  disabled={disabled || busy || attachments.length >= MAX_IMAGES}
-                  aria-label="添加参考图"
-                  title="添加参考图（也可以直接粘贴或拖进来）"
-                  className={cn(
-                    "flex items-center justify-center rounded-full border border-hairline text-muted transition-all duration-500 ease-mass hover:border-ink/30 hover:text-ink active:scale-[0.97] disabled:opacity-35",
-                    compact ? "h-8 w-8" : "h-10 w-10",
-                  )}
-                >
-                  <ImagePlus size={15} strokeWidth={1.5} />
-                </button>
-              </>
-            ) : null}
-            <button
-              type="submit"
-              disabled={!ready}
-              className={cn(
-                "group flex items-center gap-3 rounded-full bg-ink text-[14px] font-medium text-canvas",
-                compact ? "py-1 pr-1 pl-4" : "py-2.5 pr-2.5 pl-6",
-                stacked && "ml-auto",
-                "transition-all duration-700 ease-mass active:scale-[0.98]",
-                "disabled:cursor-not-allowed disabled:bg-raised disabled:text-muted",
-              )}
-            >
-              <span>{busy ? "生成中" : submitLabel}</span>
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "flex items-center justify-center rounded-full bg-canvas/10 transition-transform duration-700 ease-mass group-hover:translate-x-0.5 group-hover:-translate-y-px group-hover:scale-105",
-                  compact ? "h-6 w-6" : "h-8 w-8",
-                )}
-              >
-                <ArrowUpRight size={14} strokeWidth={1.6} />
-              </span>
-            </button>
-          </div>
+          style={inline ? { height: "auto" } : undefined}
+          onInput={(event) => {
+            if (!inline) return;
+            const element = event.currentTarget;
+            element.style.height = "auto";
+            element.style.height = `${Math.min(104, element.scrollHeight)}px`;
+          }}
+        />
+
+        <div className="flex items-center gap-2">
+          {trailing}
+          {attachButton}
+          {inline ? submitButton : <div className="ml-auto">{submitButton}</div>}
         </div>
       </div>
-      {error !== null ? <p className="px-5 pt-2 text-[12px] text-alert">{error}</p> : null}
-      {hint !== undefined ? (
-        <p className="px-5 pt-2 pb-1 font-mono text-[10px] tracking-[0.14em] text-muted uppercase">{hint}</p>
-      ) : null}
+      {error !== null ? <p className="px-1 text-[12px] text-alert">{error}</p> : null}
+      {hint !== undefined ? <p className="px-1 text-[12px] text-muted">{hint}</p> : null}
     </form>
   );
 }

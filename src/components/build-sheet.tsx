@@ -70,13 +70,13 @@ export function BuildSheet({ snapshot, draft, settled, plan, version }: Props) {
   const signature = plan?.signature ?? snapshot.design?.signature ?? null;
   const briefItems = plan?.briefItems ?? snapshot.brief?.items ?? [];
   const tokens = plan?.tokens ?? snapshot.design?.tokens ?? null;
-  const palette: [string, string, string] = direction?.swatch ?? ["#131315", "#ededea", "#c8a96a"];
+  const palette: [string, string, string] = direction?.swatch ?? ["#171717", "#4d4d4d", "#ebebeb"];
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto p-4">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <span className="flex items-center gap-2">
-          {settled ? null : <Loader size={14} className="text-brass" />}
+          {settled ? null : <Loader size={14} className="text-ink" />}
           {settled ? (
             <span className="text-[13px] text-ink/80">
               {version > 0 ? `v${version} 的施工图` : "这一轮已写完"}
@@ -94,11 +94,11 @@ export function BuildSheet({ snapshot, draft, settled, plan, version }: Props) {
                 <span key={color} className="h-2.5 w-2.5" style={{ background: color }} />
               ))}
             </span>
-            <span className="font-mono text-[10px] tracking-[0.16em] text-muted uppercase">{direction.name}</span>
+            <span className="text-[12px] text-muted">{direction.name}</span>
           </span>
         ) : null}
         {draft !== null ? (
-          <span className="ml-auto min-w-[132px] text-right font-mono text-[10px] tracking-[0.14em] text-brass tabular-nums">
+          <span className="ml-auto min-w-[132px] text-right font-mono text-[11px] text-ink tabular-nums">
             {(draft.bytes / 1024).toFixed(1)} KB · {draft.lines} 行
           </span>
         ) : null}
@@ -108,30 +108,26 @@ export function BuildSheet({ snapshot, draft, settled, plan, version }: Props) {
         <div className="flex min-w-0 flex-col gap-3">
           <Skeleton palette={palette} />
           {signature !== null ? (
-            <div className="rounded-xl border border-hairline bg-canvas/50 p-3">
-              <p className="font-mono text-[9.5px] tracking-[0.18em] text-muted uppercase">标志性细节</p>
-              <p className="mt-1.5 text-[12px] leading-relaxed text-ink/80">{signature}</p>
+            <div className="rounded-lg border border-hairline bg-canvas/60 p-3">
+              <p className="text-[12px] font-medium text-ink">标志性细节</p>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-ink/80">{signature}</p>
             </div>
           ) : null}
           {tokens !== null && tokens !== "" ? (
-            <details className="rounded-xl border border-hairline bg-canvas/50 p-3">
-              <summary className="cursor-pointer font-mono text-[9.5px] tracking-[0.18em] text-muted uppercase">
-                design tokens
-              </summary>
-              <pre className="mt-2 max-h-56 overflow-auto font-mono text-[10.5px] leading-[1.65] whitespace-pre-wrap text-muted">
+            <details className="rounded-lg border border-hairline bg-canvas/60 p-3">
+              <summary className="cursor-pointer text-[12px] font-medium text-ink">design tokens</summary>
+              <pre className="mt-2 max-h-56 overflow-auto font-mono text-[11px] leading-[1.65] whitespace-pre-wrap text-muted">
                 {tokens}
               </pre>
             </details>
           ) : null}
           {briefItems.length > 0 ? (
-            <div className="rounded-xl border border-hairline bg-canvas/50 p-3">
-              <p className="font-mono text-[9.5px] tracking-[0.18em] text-muted uppercase">
-                需求 {briefItems.length} 条
-              </p>
+            <div className="rounded-lg border border-hairline bg-canvas/60 p-3">
+              <p className="text-[12px] font-medium text-ink">需求 {briefItems.length} 条</p>
               <ol className="mt-1.5 space-y-1">
                 {briefItems.slice(0, 4).map((item, index) => (
-                  <li key={item} className="flex gap-2 text-[11.5px] leading-relaxed text-muted">
-                    <span className="font-mono text-[9.5px] text-brass">{String(index + 1).padStart(2, "0")}</span>
+                  <li key={item} className="flex gap-2 text-[12.5px] leading-relaxed text-muted">
+                    <span className="font-mono text-[11px] text-ink">{String(index + 1).padStart(2, "0")}</span>
                     <span className="line-clamp-1">{item}</span>
                   </li>
                 ))}
@@ -148,9 +144,9 @@ export function BuildSheet({ snapshot, draft, settled, plan, version }: Props) {
               className="min-h-0 min-w-0 flex-1 [&_pre]:max-h-none [&_pre]:h-full [&_pre]:whitespace-pre [&_code]:block [&_code]:w-max [&_code]:min-w-full"
             />
           ) : (
-            <div className="flex h-full min-h-[200px] flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-hairline px-6 text-center">
-              <p className="font-mono text-[10px] tracking-[0.18em] text-muted uppercase">代码流</p>
-              <p className="max-w-[30ch] text-[12px] leading-relaxed text-muted/80">
+            <div className="flex h-full min-h-[200px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-hairline px-6 text-center">
+              <p className="text-[12px] font-medium text-ink">代码流</p>
+              <p className="max-w-[30ch] text-[13px] leading-relaxed text-muted/80">
                 {settled
                   ? "这一版没有留下代码流。切到预览看成品。"
                   : "工程师开始写 HTML 后，这里会实时显示正在写的那一段。"}

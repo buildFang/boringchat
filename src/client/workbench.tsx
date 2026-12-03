@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { ArrowLeft, Columns2, ExternalLink, PanelLeftClose } from "lucide-react";
 import { useStickToBottomContext } from "use-stick-to-bottom";
 import { Composer } from "../components/composer";
 import { CrewRail } from "../components/crew-rail";
@@ -263,17 +264,19 @@ export function Workbench({ projectId, navigate, theme, onToggleTheme }: Props) 
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden">
       <header className="shrink-0 border-b border-hairline">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-2 sm:px-5">
+        <div className="flex min-h-14 items-center gap-3 px-4 py-2 sm:h-16 sm:gap-4 sm:px-5 sm:py-0">
           <button
             type="button"
             onClick={() => navigate("/")}
-            className="font-mono text-[10px] tracking-[0.2em] text-muted uppercase transition-colors duration-500 hover:text-ink"
+            aria-label="回到首页"
+            className="flex shrink-0 items-center gap-1.5 text-[13px] text-muted transition-colors duration-300 hover:text-ink"
           >
-            ← Atoms
+            <ArrowLeft size={14} strokeWidth={1.6} />
+            Atoms
           </button>
           <div className="min-w-0 flex-1">
-            <h1 className="truncate font-display text-[18px] leading-tight tracking-[-0.02em]">{title}</h1>
-            <p className="truncate font-mono text-[10px] tracking-[0.14em] text-muted uppercase">
+            <h1 className="truncate text-[14px] font-semibold leading-tight tracking-[-0.01em] text-ink">{title}</h1>
+            <p className="truncate text-[12px] leading-tight text-muted">
               {direction !== null ? `${direction.name} · ` : ""}
               {snapshot?.artifact != null
                 ? `v${snapshot.artifact.version} · ${(snapshot.artifact.bytes / 1024).toFixed(1)} KB`
@@ -287,23 +290,23 @@ export function Workbench({ projectId, navigate, theme, onToggleTheme }: Props) 
             <span
               role="group"
               aria-label="确认中止"
-              className="flex items-center gap-1.5 rounded-full border border-alert/50 bg-alert/10 px-1 py-1 pl-3"
+              className="flex items-center gap-1.5 rounded-full border border-alert/50 bg-alert/8 px-1 py-1 pl-3"
             >
-              <span className="font-mono text-[9.5px] tracking-[0.14em] text-alert uppercase">
+              <span className="text-[12px] text-alert">
                 中止这轮？{abortCountdown}s
               </span>
               <button
                 type="button"
                 onClick={() => void confirmAbort()}
                 autoFocus
-                className="rounded-full bg-alert px-3 py-1 font-mono text-[9.5px] tracking-[0.14em] text-canvas uppercase transition-all duration-500 ease-mass hover:brightness-110 active:scale-[0.97]"
+                className="rounded-full bg-alert px-3 py-1 text-[12px] text-canvas transition-opacity duration-300 hover:opacity-90"
               >
                 确认
               </button>
               <button
                 type="button"
                 onClick={cancelAbort}
-                className="rounded-full px-2.5 py-1 font-mono text-[9.5px] tracking-[0.14em] text-muted uppercase transition-colors duration-500 hover:text-ink"
+                className="rounded-full px-2.5 py-1 text-[12px] text-muted transition-colors duration-300 hover:text-ink"
               >
                 继续跑
               </button>
@@ -312,19 +315,19 @@ export function Workbench({ projectId, navigate, theme, onToggleTheme }: Props) 
             <button
               type="button"
               onClick={askAbort}
-              className="rounded-full border border-alert/45 px-3 py-1 font-mono text-[10px] tracking-[0.16em] text-alert uppercase transition-all duration-500 ease-mass hover:bg-alert/12 active:scale-[0.97]"
+              className="shrink-0 rounded-full border border-alert/45 px-3 py-1 text-[12px] text-alert transition-colors duration-300 hover:bg-alert/8"
             >
               中止
             </button>
           ) : null}
-          <span className="font-mono text-[9.5px] tracking-[0.16em] text-muted uppercase">
+          <span className="hidden shrink-0 text-[12px] text-muted sm:block">
             {link === "live" ? "已连接" : link === "retrying" ? "重连中" : "连接中"}
           </span>
-          <ThemeToggle theme={theme} onToggle={onToggleTheme} />
+          <ThemeToggle theme={theme} onToggle={onToggleTheme} className="shrink-0" />
         </div>
       </header>
 
-      <div className="flex shrink-0 gap-1 border-b border-hairline px-4 py-2 lg:hidden">
+      <div className="flex shrink-0 gap-2 border-b border-hairline px-4 py-2 lg:hidden">
         {(["crew", "preview"] as const).map((key) => (
           <button
             key={key}
@@ -332,8 +335,8 @@ export function Workbench({ projectId, navigate, theme, onToggleTheme }: Props) 
             onClick={() => setPane(key)}
             aria-pressed={pane === key}
             className={cn(
-              "rounded-full px-4 py-1.5 font-mono text-[10px] tracking-[0.16em] uppercase transition-colors duration-500",
-              pane === key ? "bg-ink text-canvas" : "text-muted",
+              "rounded-full border px-3.5 py-1 text-[13px] transition-colors duration-300",
+              pane === key ? "border-ink bg-ink text-canvas" : "border-hairline text-muted",
             )}
           >
             {key === "crew" ? "机组" : "预览"}
@@ -373,7 +376,7 @@ export function Workbench({ projectId, navigate, theme, onToggleTheme }: Props) 
               ) : null}
             </ConversationContent>
             <span onPointerDown={() => (pinned.current = false)}>
-              <ConversationScrollButton className="border-brass/50 bg-canvas/90 text-brass" />
+              <ConversationScrollButton className="border-ink/50 bg-canvas/90 text-ink" />
             </span>
           </Conversation>
           <div className="hidden shrink-0 border-t border-hairline p-2.5 lg:block">{composer(true)}</div>
@@ -389,20 +392,15 @@ export function Workbench({ projectId, navigate, theme, onToggleTheme }: Props) 
         >
           <div className="bezel min-h-0 flex-1">
             <div className="bezel-core flex h-full min-h-0 flex-col overflow-hidden">
-              <div className="flex h-9 shrink-0 flex-wrap items-center gap-2 border-b border-hairline px-3">
-                <span className="flex gap-1.5" aria-hidden="true">
-                  <span className="h-2.5 w-2.5 rounded-full bg-chrome" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-chrome" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-chrome" />
-                </span>
+              <div className="flex h-10 shrink-0 flex-wrap items-center gap-2 border-b border-hairline px-3">
             <button
               type="button"
               onClick={() => setSheet("preview")}
               aria-pressed={!showBuild}
               disabled={!canPreview}
               className={cn(
-                "rounded-full border px-3 py-1 font-mono text-[10px] tracking-[0.14em] uppercase transition-all duration-500 ease-mass disabled:opacity-35",
-                !showBuild ? "border-brass/60 bg-brass/15 text-brass" : "border-hairline text-muted hover:text-ink",
+                "h-7 rounded-full border px-3 text-[12px] transition-colors duration-300 disabled:opacity-35",
+                !showBuild ? "border-ink bg-ink text-canvas" : "border-hairline text-muted hover:text-ink",
               )}
             >
               预览
@@ -412,8 +410,8 @@ export function Workbench({ projectId, navigate, theme, onToggleTheme }: Props) 
               onClick={() => setSheet("build")}
               aria-pressed={showBuild}
               className={cn(
-                "rounded-full border px-3 py-1 font-mono text-[10px] tracking-[0.14em] uppercase transition-all duration-500 ease-mass",
-                showBuild ? "border-brass/60 bg-brass/15 text-brass" : "border-hairline text-muted hover:text-ink",
+                "h-7 rounded-full border px-3 text-[12px] transition-colors duration-300",
+                showBuild ? "border-ink bg-ink text-canvas" : "border-hairline text-muted hover:text-ink",
               )}
             >
               施工图
@@ -426,8 +424,8 @@ export function Workbench({ projectId, navigate, theme, onToggleTheme }: Props) 
                     onClick={() => pickVersion(item)}
                     aria-pressed={version === item}
                     className={cn(
-                      "rounded-full border px-3 py-1 font-mono text-[10px] tracking-[0.14em] transition-all duration-500 ease-mass",
-                      version === item ? "border-brass/60 bg-brass/15 text-brass" : "border-hairline text-muted hover:text-ink",
+                      "h-7 rounded-full border px-3 text-[12px] transition-colors duration-300",
+                      version === item ? "border-ink bg-ink text-canvas" : "border-hairline text-muted hover:text-ink",
                     )}
                   >
                     v{item}
@@ -438,9 +436,10 @@ export function Workbench({ projectId, navigate, theme, onToggleTheme }: Props) 
                 href={previewUrl(projectId, version)}
                 target="_blank"
                 rel="noreferrer"
-                className="ml-auto font-mono text-[9.5px] tracking-[0.14em] text-muted uppercase transition-colors duration-500 hover:text-ink"
+                className="ml-auto flex items-center gap-1 text-[12px] text-muted transition-colors duration-300 hover:text-ink"
               >
-                新标签页打开 ↗
+                新标签页打开
+                <ExternalLink size={12} strokeWidth={1.6} />
               </a>
             ) : null}
                 <button
@@ -449,17 +448,15 @@ export function Workbench({ projectId, navigate, theme, onToggleTheme }: Props) 
                   aria-pressed={focusPreview}
                   title={focusPreview ? "显示对话区" : "专注预览：收起对话区"}
                   className={cn(
-                    "hidden h-6 w-6 items-center justify-center rounded-full border transition-all duration-500 ease-mass lg:flex",
-                    focusPreview ? "border-brass/60 text-brass" : "border-hairline text-muted hover:text-ink",
+                    "hidden h-7 w-7 items-center justify-center rounded-full border transition-colors duration-300 lg:flex",
+                    focusPreview ? "border-ink bg-ink text-canvas" : "border-hairline text-muted hover:text-ink",
                   )}
                 >
-                  <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5">
-                    {focusPreview ? (
-                      <path d="M5 2L2 7l3 5M9 2l3 5-3 5" strokeLinecap="round" strokeLinejoin="round" />
-                    ) : (
-                      <path d="M2 2h10v10H2zM5 2v10" strokeLinecap="round" strokeLinejoin="round" />
-                    )}
-                  </svg>
+                  {focusPreview ? (
+                    <PanelLeftClose size={13} strokeWidth={1.6} />
+                  ) : (
+                    <Columns2 size={13} strokeWidth={1.6} />
+                  )}
                 </button>
               </div>
               {showBuild && snapshot !== null ? (
@@ -480,7 +477,7 @@ export function Workbench({ projectId, navigate, theme, onToggleTheme }: Props) 
                 />
               ) : (
                 <div className="flex flex-1 flex-col items-center justify-center gap-3 px-8 text-center">
-                  <p className="font-display text-[26px] tracking-[-0.02em] text-ink/80">还没有产物</p>
+                  <p className="text-[20px] font-semibold tracking-[-0.02em] text-ink">还没有产物</p>
                   <p className="max-w-[42ch] text-[13px] leading-relaxed text-muted">
                     {snapshot?.modelReady === false
                       ? "模型未配置。回到首页看配置指引，或先打开画廊里的示例作品。"

@@ -107,3 +107,8 @@ time	decision	why	evidence	outcome
 2026-12-03T12:10	首页 H1 与标题/meta 去掉「玩」	延续上轮 H1 决策到 title 与描述	index.html title 改「一句话，一个应用」	一致
 2026-12-03T12:15	SSE 流加 10 分钟硬上限	浏览器每主机 6 条并发的额度被不关闭的 SSE 流占满，页面打不开	AbortSignal 超时上限 + 循环条件	EventSource 自动重连，体验无损
 2026-12-03T12:20	vite server.host=true	用户 dev server 只绑 IPv6，Playwright IPv4 连接超时	curl ::1 12ms、127.0.0.1 拒绝	需重启 dev server 生效
+2026-12-03T15:30	界面改用 awesome-design-md 里的 v0 设计系统	用户指定从这个仓库选一个 design 重构页面 UI；v0 的近单色画布、发丝线分层、Geist 标题跟 Atoms 的产品形态最合	clone awesome-design-md，读 design-md/v0/DESIGN.md 全量规范	首页与工作台整体换血：无投影，发丝线分层
+2026-12-03T15:35	v0 只定义亮色，暗色按同一套语义推导	全局要支持亮暗切换，不能为了 v0 把开关砍掉	暗色：画布 #0a0a0a，面板 #111113，发丝线 #262628，文字 #ededea	两套主题共用一组 CSS 变量
+2026-12-03T15:40	Tailwind 的 dark: 变体改绑 .theme-dark	原来 dark: 跟系统偏好走，跟 html.theme-dark 的全局开关不是一回事	@custom-variant dark (&:where(.theme-dark, .theme-dark *))	shadcn 组件的 dark: 写法跟着全局开关走
+2026-12-03T15:45	卡片取消投影，层级改用发丝线与 8% 黑环	v0 的 cardShadows 为 false；投影是当前界面里最像模板的地方	shadow-sm/shadow-md/shadow-xs 全清，改用 hairline 与 0 0 0 1px rgba(0,0,0,0.08)	界面变平，层级更清楚
+2026-12-03T15:50	应用字体从 DM Sans/Instrument Serif 换成 Geist 与 Geist Mono	v0 全站 Geist；但 Instrument Serif、DM Sans、JetBrains Mono 仍要留着，它们是生成应用的字体来源	pnpm fonts 重新生成 font-data.ts，五个字体齐全	两处字体来源互不干扰

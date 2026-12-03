@@ -58,7 +58,7 @@ function ToolBody({ name, summary, snapshot }: { name: string; summary: string; 
       <ol className="space-y-1.5 pb-1">
         {snapshot.brief.items.map((item, index) => (
           <li key={item} className="flex gap-2.5 text-[12px] leading-relaxed text-ink/85">
-            <span className="font-mono text-[9.5px] text-brass">{String(index + 1).padStart(2, "0")}</span>
+            <span className="font-mono text-[11px] text-ink">{String(index + 1).padStart(2, "0")}</span>
             <span>{item}</span>
           </li>
         ))}
@@ -69,7 +69,7 @@ function ToolBody({ name, summary, snapshot }: { name: string; summary: string; 
     return (
       <div className="space-y-2 pb-1">
         <p className="text-[12px] leading-relaxed text-ink/85">{snapshot.design.signature}</p>
-        <pre className="max-h-52 overflow-auto rounded-lg border border-hairline bg-canvas px-2.5 py-2 font-mono text-[10.5px] leading-[1.6] whitespace-pre-wrap text-muted">
+        <pre className="max-h-52 overflow-auto rounded-md border border-hairline bg-canvas px-2.5 py-2 font-mono text-[11px] leading-[1.6] whitespace-pre-wrap text-muted">
           {snapshot.design.tokens}
         </pre>
       </div>
@@ -114,7 +114,7 @@ function Body({
     return (
       <Tool
         id={message.version !== null ? `atoms-v${message.version}` : undefined}
-        className="mb-0 scroll-mt-4 border-hairline bg-canvas/40"
+        className="mb-0 scroll-mt-4 border-hairline bg-canvas/60"
       >
         <ToolHeader
           type={`tool-${message.name}`}
@@ -132,7 +132,7 @@ function Body({
         />
         <ToolContent className="px-3">
           {PENDING.has(message.summary) ? (
-            <p className="pb-2 font-mono text-[10.5px] text-muted">{message.summary}</p>
+            <p className="pb-2 font-mono text-[11px] text-muted">{message.summary}</p>
           ) : !message.ok ? (
             <ToolOutput output={undefined} errorText={message.summary} className="p-0 pb-2" />
           ) : (
@@ -154,7 +154,7 @@ function Body({
       <MessageContent>
         <MessageResponse>{message.text}</MessageResponse>
         {message.streaming ? (
-          <span className="inline-block h-3 w-1.5 animate-pulse bg-brass align-middle" />
+          <span className="inline-block h-3 w-1.5 animate-pulse bg-ink align-middle" />
         ) : null}
       </MessageContent>
     </Message>
@@ -168,7 +168,7 @@ export function ChatThread({ snapshot, projectId }: { snapshot: Snapshot; projec
   return (
     <>
       {runs.length === 0 ? (
-        <p className="px-1 py-6 text-center text-[12.5px] text-muted/70">
+        <p className="px-1 py-6 text-center text-[13px] text-muted/70">
           还没有对话。在下面说一句话，机组就开始干活。
         </p>
       ) : null}
@@ -208,10 +208,10 @@ export function ChatThread({ snapshot, projectId }: { snapshot: Snapshot; projec
         const role = run.role;
         const isWorking = working?.role === role;
         return (
-          <section key={run.key} className="flex flex-col gap-2">
-            <p className="flex items-center gap-2 font-mono text-[9.5px] tracking-[0.2em] text-brass/80 uppercase">
+          <section key={run.key} className="flex flex-col gap-2 border-t border-hairline pt-3">
+            <p className="flex items-center gap-2 text-[12px] font-medium text-ink">
               {ROLE_TITLES[role]}
-              {isWorking ? <Loader size={11} className="text-brass" /> : null}
+              {isWorking ? <Loader size={12} className="text-ink" /> : null}
             </p>
             {run.messages.map((message, index) => (
               <Body key={`${run.key}-${index}`} message={message} snapshot={snapshot} working={isWorking} />
@@ -222,8 +222,8 @@ export function ChatThread({ snapshot, projectId }: { snapshot: Snapshot; projec
 
       {working !== undefined ? (
         <div className="flex items-center gap-2 pt-1">
-          <Loader size={13} className="text-brass" />
-          <Shimmer className="font-mono text-[10px] tracking-[0.16em] uppercase" duration={1.8}>
+          <Loader size={13} className="text-ink" />
+          <Shimmer className="text-[12px] font-medium" duration={1.8}>
             {`${ROLE_TITLES[working.role]} 正在工作`}
           </Shimmer>
         </div>

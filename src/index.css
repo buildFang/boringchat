@@ -1,52 +1,60 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-@theme {
-  /* 亮色是默认主题。暗色由 html.theme-dark 覆盖下面这组变量。 */
-  --color-canvas: #f7f5f0;
-  --color-surface: #ffffff;
-  --color-raised: #efebdd;
-  --color-hairline: rgba(20, 20, 18, 0.09);
-  --color-ink: #141412;
-  --color-muted: #6b6a62;
-  --color-brass: #2e2a25;
-  --color-signal: #346538;
-  --color-alert: #9f2f2d;
-  --color-chrome: #dcd8cd;
+/* 暗色跟着 html.theme-dark 走，不是系统偏好。全局开关只改这个类名。 */
+@custom-variant dark (&:where(.theme-dark, .theme-dark *));
 
-  --font-display: "Instrument Serif", "Songti SC", serif;
-  --font-sans: "DM Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  --font-mono: "JetBrains Mono", "PingFang SC", "Hiragino Sans GB", monospace;
+/* v0 设计令牌。近单色画布，发丝线分层，没有强调色。
+   来源：awesome-design-md 的 v0/DESIGN.md。暗色是按同一套语义推导出来的孪生版本，
+   因为全局要支持亮暗切换，而 v0 原稿只定义了亮色。 */
+@theme {
+  --color-canvas: #fafafa;
+  --color-surface: #ffffff;
+  --color-raised: #f2f2f2;
+  --color-hairline: #ebebeb;
+  --color-hairline-strong: #e4e4e7;
+  --color-input-border: #c9c9c9;
+  --color-ink: #171717;
+  --color-muted: #4d4d4d;
+  --color-signal: #2f6f4f;
+  --color-alert: #b42318;
+  --color-chrome: #e4e4e7;
+
+  --font-display: "Geist Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-sans: "Geist Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: "Geist Mono", "PingFang SC", "Hiragino Sans GB", monospace;
 
   /* shadcn / AI Elements 用的语义色，亮色版 */
-  --color-background: #f7f5f0;
-  --color-foreground: #141412;
+  --color-background: #fafafa;
+  --color-foreground: #171717;
   --color-card: #ffffff;
-  --color-card-foreground: #141412;
+  --color-card-foreground: #171717;
   --color-popover: #ffffff;
-  --color-popover-foreground: #141412;
-  --color-primary: #141412;
-  --color-primary-foreground: #f7f5f0;
-  --color-secondary: #efebdd;
-  --color-secondary-foreground: #141412;
-  --color-muted-foreground: #6b6a62;
-  --color-accent: #efebdd;
-  --color-accent-foreground: #141412;
-  --color-destructive: #9f2f2d;
-  --color-border: rgba(20, 20, 18, 0.09);
-  --color-input: rgba(20, 20, 18, 0.09);
-  --color-ring: #2e2a25;
+  --color-popover-foreground: #171717;
+  --color-primary: #171717;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #f2f2f2;
+  --color-secondary-foreground: #171717;
+  --color-muted-foreground: #4d4d4d;
+  --color-accent: #f2f2f2;
+  --color-accent-foreground: #171717;
+  --color-destructive: #b42318;
+  --color-border: #ebebeb;
+  --color-input: #c9c9c9;
+  --color-ring: #171717;
+
+  /* v0 圆角刻度：0 / 2 / 4 / 6 / 8 / 12 / 16 / 全圆。
+     卡片统一 16，输入框 12，交互件全圆。 */
+  --radius-xs: 2px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 16px;
+  --radius-3xl: 20px;
 
   --ease-mass: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-:root {
-  --bezel-shell: rgba(20, 20, 18, 0.035);
-  --bezel-edge: rgba(20, 20, 18, 0.08);
-  --core-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  --grain-opacity: 0.022;
-  color-scheme: light;
 }
 
 @layer base {
@@ -63,15 +71,15 @@
     background: var(--color-canvas);
     color: var(--color-ink);
     font-family: var(--font-sans);
-    font-size: 15px;
+    font-size: 16px;
     line-height: 1.6;
   }
   ::selection {
-    background: var(--color-brass);
-    color: var(--color-canvas);
+    background: var(--color-ink);
+    color: var(--color-surface);
   }
   :focus-visible {
-    outline: 2px solid var(--color-brass);
+    outline: 2px solid var(--color-ink);
     outline-offset: 2px;
   }
   ::-webkit-scrollbar {
@@ -88,36 +96,36 @@
 }
 
 @layer components {
+  /* v0 卡片：白面 + 1px 发丝线，没有投影。层级靠线，不靠浮起来。 */
   .bezel {
-    background: var(--bezel-shell);
-    border: 1px solid var(--bezel-edge);
-    border-radius: 26px;
-    padding: 5px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-hairline);
+    border-radius: 16px;
+    padding: 0;
+    overflow: hidden;
   }
   .bezel-core {
+    background: transparent;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  /* v0 输入区：白面 + 输入框灰边 + 12px 圆角。 */
+  .prompt-box {
     background: var(--color-surface);
-    border-radius: 21px;
-    box-shadow: var(--core-highlight);
+    border: 1px solid var(--color-input-border);
+    border-radius: 12px;
   }
   .eyebrow {
     font-family: var(--font-mono);
-    font-size: 10px;
-    letter-spacing: 0.22em;
+    font-size: 11px;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--color-muted);
-  }
-  .grain {
-    position: fixed;
-    inset: 0;
-    z-index: 50;
-    pointer-events: none;
-    opacity: var(--grain-opacity);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 }
 
 @keyframes flash {
-  0%, 35% { box-shadow: 0 0 0 2px var(--color-brass); }
+  0%, 35% { box-shadow: 0 0 0 2px var(--color-ink); }
   100% { box-shadow: 0 0 0 0 transparent; }
 }
 
@@ -131,39 +139,36 @@
   60%, 100% { transform: translateX(100%); }
 }
 
-/* 暗色主题：工作台的仪表观感，也适用于暗色下的首页。 */
+/* 暗色孪生：同样的语义，亮度翻过来。画布近黑，面仍是白变灰。 */
 .theme-dark {
-  --color-canvas: #0b0b0c;
-  --color-surface: #131315;
+  --color-canvas: #0a0a0a;
+  --color-surface: #111113;
   --color-raised: #1a1a1d;
-  --color-hairline: #2a2a2e;
+  --color-hairline: #262628;
+  --color-hairline-strong: #333336;
+  --color-input-border: #3d3d42;
   --color-ink: #ededea;
-  --color-muted: #8d8d86;
-  --color-brass: #c8a96a;
+  --color-muted: #a1a1a6;
   --color-signal: #6ee7a8;
-  --color-alert: #e0644f;
-  --color-chrome: #26262a;
-  --color-background: #0b0b0c;
+  --color-alert: #f08a80;
+  --color-chrome: #2c2c30;
+  --color-background: #0a0a0a;
   --color-foreground: #ededea;
-  --color-card: #131315;
+  --color-card: #111113;
   --color-card-foreground: #ededea;
-  --color-popover: #131315;
+  --color-popover: #111113;
   --color-popover-foreground: #ededea;
   --color-primary: #ededea;
-  --color-primary-foreground: #0b0b0c;
+  --color-primary-foreground: #0a0a0a;
   --color-secondary: #1a1a1d;
   --color-secondary-foreground: #ededea;
-  --color-muted-foreground: #8d8d86;
+  --color-muted-foreground: #a1a1a6;
   --color-accent: #1a1a1d;
   --color-accent-foreground: #ededea;
-  --color-destructive: #e0644f;
-  --color-border: #2a2a2e;
-  --color-input: #2a2a2e;
-  --color-ring: #c8a96a;
-  --bezel-shell: rgb(255 255 255 / 0.04);
-  --bezel-edge: rgb(255 255 255 / 0.07);
-  --core-highlight: inset 0 1px 1px rgb(255 255 255 / 0.06);
-  --grain-opacity: 0.035;
+  --color-destructive: #f08a80;
+  --color-border: #262628;
+  --color-input: #3d3d42;
+  --color-ring: #ededea;
   color-scheme: dark;
 }
 
