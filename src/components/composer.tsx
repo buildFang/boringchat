@@ -216,7 +216,7 @@ export function Composer({
                   type="button"
                   aria-label={`移除 ${attachment.name}`}
                   onClick={() => setAttachments((current) => current.filter((item) => item.key !== attachment.key))}
-                  className="absolute -top-1.5 -right-1.5 flex h-4 w-4 items-center justify-center rounded-full border border-hairline bg-surface text-muted transition-colors duration-300 hover:text-alert"
+                  className="absolute -top-1.5 -end-1.5 flex h-4 w-4 items-center justify-center rounded-full border border-hairline bg-surface text-muted transition-colors duration-300 hover:text-alert"
                 >
                   <X size={10} strokeWidth={2} />
                 </button>
@@ -253,7 +253,7 @@ export function Composer({
           }}
         />
 
-        <div className="flex items-center gap-2">
+        <div className={cn("flex items-center", compact ? "gap-1.5" : "gap-3")}>
           {trailing}
           {attachButton}
           {inline ? submitButton : <div className="ml-auto">{submitButton}</div>}

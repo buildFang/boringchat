@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Composer } from "../components/composer";
-import { StylePicker } from "../components/style-picker";
+import { StyleMenu } from "../components/style-menu";
 import { STYLE_DIRECTIONS } from "../shared/styles";
 import type { Config, ProjectCard, StyleId, UploadInput } from "../shared/protocol";
 import type { Theme } from "../theme";
@@ -17,6 +17,60 @@ const CREW = [
   ["前端工程师", "写出单文件 HTML", "零外链、可直接运行；校验不过就按原因重写"],
   ["评审员", "逐条对照需求验收", "不合格给出具体意见，最多返修一次"],
 ] as const;
+
+/** 三件示例各自的描述：只写应用真实能做的事，不三卡重复一句。id 见 src/server/seeds.ts。 */
+const SEED_NOTES: Record<string, string> = {
+  "seed-interval": "点开始就走，到点提醒你休息",
+  "seed-pairs": "翻开两张找相同，步数帮你数着",
+  "seed-seq8": "点亮格子排出节奏，按下 RUN 就出声",
+};
+
+/** 缩略图缩放比与画面比例：按 1280×720 渲染再缩到 0.28。 */
+const THUMB_SCALE = 0.28;
+const THUMB_RATIO = 720 / 1280;
+
+/**
+ * 缩略图：缩放比定死 0.28，iframe 宽高用容器查询单位反算，
+ * 宽铺满卡片、高盖满盒子，max 的第二项按盒高反算，窄卡时不留画布底空带，多余部分裁掉。
+ * 旧写法固定 1280px 宽：宽卡右侧留大片死区，窄卡反而溢出。
+ * 网页快照是物理几何，不随文字方向镜像，所以锁 LTR。
+ */
+function PreviewThumb({ id, version, title, height, children }: {
+  id: string;
+  version: number;
+  title: string;
+  /** 盒子高度：示例卡 240，你的应用卡 200。 */
+  height: number;
+  /** 产物还没落库时的占位内容。 */
+  children?: ReactNode;
+}) {
+  const width = `max(${(100 / THUMB_SCALE).toFixed(3)}cqw, ${(height / (THUMB_SCALE * THUMB_RATIO)).toFixed(2)}px)`;
+  return (
+    <div
+      dir="ltr"
+      className="@container relative overflow-hidden bg-canvas shadow-[0_0_0_1px_rgba(0,0,0,0.08)]"
+      style={{ height }}
+    >
+      {version > 0 ? (
+        <iframe
+          src={previewUrl(id, version)}
+          title={title}
+          loading="lazy"
+          sandbox="allow-scripts allow-forms"
+          className="pointer-events-none border-0"
+          style={{
+            width,
+            height: `calc(${width} * ${THUMB_RATIO})`,
+            transform: `scale(${THUMB_SCALE})`,
+            transformOrigin: "0 0",
+          }}
+        />
+      ) : (
+        children
+      )}
+    </div>
+  );
+}
 
 interface Props {
   navigate: (to: string) => void;
@@ -90,25 +144,31 @@ export function Home({ navigate, theme, onToggleTheme }: Props) {
           一个应用。
         </h1>
         <p className="mt-7 max-w-[50ch] text-[18px] leading-[1.7] text-muted">
-          说一句话。四个 agent 接手：写需求、定风格、写代码、验收。
-          几十秒后，应用就在这里运行，可以直接上手。
+          说一句话。四个 agent 接手：写需求、定风格、写代码、验收，逐条过了才交付。
+          做完的应用当场运行，追问随时改。
         </p>
 
         <div className="mt-10 max-w-[690px]">
           <Composer
             placeholder="描述你想要的应用，例如「做个番茄钟，到点提醒我休息」"
-            submitLabel="开始生成"
+            submitLabel="做出来"
             busy={busy}
             onSubmit={start}
             hint="⌘ + Enter 提交 · 可粘贴或拖入参考图 · 贴链接会去读那个网页"
+            trailing={
+              <StyleMenu
+                value={style}
+                disabled={busy}
+                triggerTitle="选个风格，第一版就用它"
+                hint="选一个方向；不选，交给视觉总监定"
+                onAuto={() => setStyle(null)}
+                onPick={setStyle}
+              />
+            }
           />
         </div>
 
-        <div className="mt-6 max-w-[690px]">
-          <StylePicker value={style} onChange={setStyle} />
-        </div>
-
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="mt-4 flex max-w-[690px] flex-wrap gap-3">
           {EXAMPLES.map((example) => (
             <button
               key={example}
@@ -158,6 +218,7 @@ export function Home({ navigate, theme, onToggleTheme }: Props) {
         <h2 className="max-w-[30ch] text-[clamp(1.5rem,2.4vw,2rem)] font-semibold leading-[1.25] tracking-[-0.02em] text-ink">
           现在就能上手的三件。真实运行，不是截图。
         </h2>
+        <p className="mt-3 text-[13px] text-muted">点开就能上手；对它追问一句，就是你的版本。</p>
         <div className="mt-8 grid gap-5 lg:grid-cols-[1.4fr_1fr_1fr]">
           {seeds.map((card, index) => (
             <article
@@ -173,18 +234,7 @@ export function Home({ navigate, theme, onToggleTheme }: Props) {
                   aria-label={`打开示例 ${card.title}`}
                   className="block w-full text-left"
                 >
-                  <div className="relative h-[240px] overflow-hidden bg-canvas shadow-[0_0_0_1px_rgba(0,0,0,0.08)]">
-                    {card.version > 0 ? (
-                      <iframe
-                        src={previewUrl(card.id, card.version)}
-                        title={card.title}
-                        loading="lazy"
-                        sandbox="allow-scripts allow-forms"
-                        className="pointer-events-none h-[720px] w-[1280px] origin-top-left border-0"
-                        style={{ transform: "scale(0.28)", transformOrigin: "0 0" }}
-                      />
-                    ) : null}
-                  </div>
+                  <PreviewThumb id={card.id} version={card.version} title={card.title} height={240} />
                   <div className="px-4 py-3.5">
                     <div className="flex items-center justify-between gap-3">
                       <span className="text-[14px] font-medium text-ink">{card.title}</span>
@@ -192,7 +242,9 @@ export function Home({ navigate, theme, onToggleTheme }: Props) {
                         {card.style !== null ? STYLE_DIRECTIONS[card.style].name : ""}
                       </span>
                     </div>
-                    <p className="mt-1 text-[13px] text-muted">点开即玩，追问可以改成你的版本</p>
+                    <p className="mt-1 text-[13px] text-muted">
+                      {SEED_NOTES[card.id] ?? "点开就能上手"}
+                    </p>
                   </div>
                 </button>
               </div>
@@ -225,7 +277,7 @@ export function Home({ navigate, theme, onToggleTheme }: Props) {
       {/* 你的应用 */}
       {cards.some((card) => !card.seed) ? (
         <section className="mx-auto mt-24 w-full max-w-[1216px] px-5 sm:px-8">
-          <h2 className="text-[clamp(1.5rem,2.4vw,2rem)] font-semibold tracking-[-0.02em] text-ink">
+          <h2 className="text-[clamp(1.5rem,2.4vw,2rem)] font-semibold leading-[1.25] tracking-[-0.02em] text-ink">
             你的应用。追问可以继续改稿。
           </h2>
           <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -243,22 +295,11 @@ export function Home({ navigate, theme, onToggleTheme }: Props) {
                     aria-label={`打开 ${card.title}`}
                     className="block w-full text-left"
                   >
-                    <div className="relative h-[200px] overflow-hidden bg-canvas shadow-[0_0_0_1px_rgba(0,0,0,0.08)]">
-                      {card.version > 0 ? (
-                        <iframe
-                          src={previewUrl(card.id, card.version)}
-                          title={card.title}
-                          loading="lazy"
-                          sandbox="allow-scripts allow-forms"
-                          className="pointer-events-none h-[720px] w-[1280px] origin-top-left border-0"
-                          style={{ transform: "scale(0.28)", transformOrigin: "0 0" }}
-                        />
-                      ) : (
-                        <div className="flex h-full items-center justify-center text-[13px] text-muted">
-                          机组正在写
-                        </div>
-                      )}
-                    </div>
+                    <PreviewThumb id={card.id} version={card.version} title={card.title} height={200}>
+                      <div className="flex h-full items-center justify-center text-[13px] text-muted">
+                        机组正在写
+                      </div>
+                    </PreviewThumb>
                     <div className="px-4 py-3.5">
                       <div className="flex items-center justify-between gap-3">
                         <span className="text-[14px] font-medium text-ink">{card.title}</span>
@@ -290,15 +331,15 @@ export function Home({ navigate, theme, onToggleTheme }: Props) {
 
       {/* 最近打开 */}
       {elsewhere.length > 0 ? (
-        <section className="mx-auto mt-20 w-full max-w-[1216px] px-5 sm:px-8">
+        <section className="mx-auto mt-24 w-full max-w-[1216px] px-5 sm:mt-32 sm:px-8">
           <p className="text-[13px] text-muted">在别的浏览器或标签页里开过的，从这里回去。</p>
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-4 flex flex-wrap gap-3">
             {elsewhere.map((entry) => (
               <button
                 key={entry.id}
                 type="button"
                 onClick={() => navigate(`/w/${entry.id}`)}
-                className="group flex items-center gap-3 rounded-full border border-hairline bg-surface py-1.5 pr-4 pl-3 transition-colors duration-300 hover:border-hairline-strong"
+                className="group flex items-center gap-3 rounded-full border border-hairline bg-surface py-1.5 pe-4 ps-3 transition-colors duration-300 hover:border-hairline-strong"
               >
                 <span className="flex overflow-hidden rounded-full" aria-hidden="true">
                   {(entry.style !== null ? STYLE_DIRECTIONS[entry.style].swatch : ["#e4e4e7", "#4d4d4d", "#171717"]).map(
@@ -315,11 +356,11 @@ export function Home({ navigate, theme, onToggleTheme }: Props) {
       ) : null}
 
       {/* 尾注 */}
-      <footer className="mx-auto mt-24 w-full max-w-[1216px] px-5 sm:px-8">
+      <footer className="mx-auto mt-24 w-full max-w-[1216px] px-5 sm:mt-32 sm:px-8">
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-hairline pt-6">
           <span className="text-[13px] font-medium text-ink">Atoms</span>
           <span className="text-[13px] text-muted">
-            产物零外链，自包含单文件 HTML · 跑在 Cloudflare 的 Durable Object 上
+            产物零外链，自包含单文件 HTML · 跑在 Cloudflare 上
           </span>
         </div>
       </footer>
