@@ -203,9 +203,13 @@ AI 交互组件用 shadcn 的 AI Elements（`https://registry.ai-sdk.dev/{name}.
 
 崩溃循环的表象是「Pi 恢复某个生成任务，往 pi.live 写进度时抛 PathError，对象崩，闹钟重启，每几秒一轮」。诊断时注意 `pi_tasks` 没有 `state` 列，状态在 `record` JSON 里——按列名过滤会静默吞掉查询错误，看起来像没有任务。
 
-## 首页是亮色编辑版式，工作台是暗色仪表
+## 全局亮暗主题，默认亮色
 
-两处刻意不同：首页是给人看的门面，暖纸底、衬线巨标题、胶片颗粒；工作台是干活的仪表，暗色高密度。切主题靠一个 `.editorial` 作用域类覆盖 CSS 变量，不用重写组件。
+亮色是给人看的门面：暖纸底、衬线巨标题、胶片颗粒。暗色是干活的仪表：深底高密度。两套都是整站的——首页和工作台共用一组 CSS 变量，切主题不重写组件。
+
+实现是三层：`@theme` 里放亮色令牌当默认；`html.theme-dark` 覆盖同一组变量成暗色；`src/theme.ts` 的 `useTheme()` 把选择记在 localStorage 的 `atoms.theme` 并同步到 `<html>` 的 class 与 `color-scheme`。`applyStoredThemeEarly()` 在 React 渲染前执行，刷新不会闪一下暗色。
+
+组件里的颜色一律走令牌（`text-ink`、`bg-surface`、`border-hairline`），两套主题自动成立。贝塞尔包边、颗粒透明度、滚动条这些主题相关的样式也做成变量。残留的 `bg-white/12` 之类写死亮色的用法已清掉。
 
 版式取 Editorial Split 加 Z 轴层叠：左边巨型衬线字与输入框，右边三件示例斜置堆叠，hover 摆正。画廊是非对称 bento，第一件占两列。
 

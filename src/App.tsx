@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useTheme } from "./theme";
 import { Home } from "./client/home";
 import { Workbench } from "./client/workbench";
 
@@ -7,6 +8,7 @@ function currentPath(): string {
 }
 
 export function App() {
+  const { theme, toggle } = useTheme();
   const [path, setPath] = useState(currentPath);
 
   useEffect(() => {
@@ -25,9 +27,9 @@ export function App() {
     <>
       <div className="grain" aria-hidden="true" />
       {match === null ? (
-        <Home navigate={navigate} />
+        <Home navigate={navigate} theme={theme} onToggleTheme={toggle} />
       ) : (
-        <Workbench projectId={decodeURIComponent(match[1])} navigate={navigate} />
+        <Workbench projectId={decodeURIComponent(match[1])} navigate={navigate} theme={theme} onToggleTheme={toggle} />
       )}
     </>
   );

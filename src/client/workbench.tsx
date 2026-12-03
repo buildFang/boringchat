@@ -5,6 +5,7 @@ import { CrewRail } from "../components/crew-rail";
 import { BuildSheet } from "../components/build-sheet";
 import { ChatThread } from "../components/chat-thread";
 import { StyleMenu } from "../components/style-menu";
+import { ThemeToggle } from "../components/theme-toggle";
 import { SplitHandle, useSplitRatio } from "../components/split";
 import {
   Conversation,
@@ -14,6 +15,7 @@ import {
 import { STYLE_DIRECTIONS } from "../shared/styles";
 import type { Draft, Plan, StyleId, UploadInput } from "../shared/protocol";
 import { abortRun, getPlan, previewUrl, sendMessage } from "./api";
+import type { Theme } from "../theme";
 import { useSession } from "./use-session";
 import { rememberVisit } from "./recent";
 import { cn } from "@/lib/utils";
@@ -21,6 +23,8 @@ import { cn } from "@/lib/utils";
 interface Props {
   projectId: string;
   navigate: (to: string) => void;
+  theme: Theme;
+  onToggleTheme: () => void;
 }
 
 /**
@@ -50,7 +54,7 @@ function PinToLastUser({
   return null;
 }
 
-export function Workbench({ projectId, navigate }: Props) {
+export function Workbench({ projectId, navigate, theme, onToggleTheme }: Props) {
   const { snapshot, link, error, refresh } = useSession(projectId);
   const [version, setVersion] = useState(0);
   const [follow, setFollow] = useState(true);
@@ -316,6 +320,7 @@ export function Workbench({ projectId, navigate }: Props) {
           <span className="font-mono text-[9.5px] tracking-[0.16em] text-muted uppercase">
             {link === "live" ? "已连接" : link === "retrying" ? "重连中" : "连接中"}
           </span>
+          <ThemeToggle theme={theme} onToggle={onToggleTheme} />
         </div>
       </header>
 
@@ -386,9 +391,9 @@ export function Workbench({ projectId, navigate }: Props) {
             <div className="bezel-core flex h-full min-h-0 flex-col overflow-hidden">
               <div className="flex h-9 shrink-0 flex-wrap items-center gap-2 border-b border-hairline px-3">
                 <span className="flex gap-1.5" aria-hidden="true">
-                  <span className="h-2.5 w-2.5 rounded-full bg-white/12" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-white/12" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-white/12" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-chrome" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-chrome" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-chrome" />
                 </span>
             <button
               type="button"

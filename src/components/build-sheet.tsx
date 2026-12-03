@@ -48,7 +48,7 @@ function Skeleton({ palette }: { palette: [string, string, string] }) {
           </div>
         ))}
       </div>
-      <div className="pointer-events-none absolute inset-0 -translate-x-full animate-[sweep_2.4s_cubic-bezier(.32,.72,0,1)_infinite] bg-gradient-to-r from-transparent via-white/12 to-transparent" />
+      <div className="pointer-events-none absolute inset-0 -translate-x-full animate-[sweep_2.4s_cubic-bezier(.32,.72,0,1)_infinite] bg-gradient-to-r from-transparent via-[var(--color-chrome)] to-transparent" />
     </div>
   );
 }

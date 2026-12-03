@@ -2,41 +2,51 @@
 @import "tw-animate-css";
 
 @theme {
-  --color-canvas: #0b0b0c;
-  --color-surface: #131315;
-  --color-raised: #1a1a1d;
-  --color-hairline: #2a2a2e;
-  --color-ink: #ededea;
-  --color-muted: #8d8d86;
-  --color-brass: #c8a96a;
-  --color-signal: #6ee7a8;
-  --color-alert: #e0644f;
+  /* 亮色是默认主题。暗色由 html.theme-dark 覆盖下面这组变量。 */
+  --color-canvas: #f7f5f0;
+  --color-surface: #ffffff;
+  --color-raised: #efebdd;
+  --color-hairline: rgba(20, 20, 18, 0.09);
+  --color-ink: #141412;
+  --color-muted: #6b6a62;
+  --color-brass: #2e2a25;
+  --color-signal: #346538;
+  --color-alert: #9f2f2d;
+  --color-chrome: #dcd8cd;
 
   --font-display: "Instrument Serif", "Songti SC", serif;
   --font-sans: "DM Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   --font-mono: "JetBrains Mono", "PingFang SC", "Hiragino Sans GB", monospace;
 
-  /* shadcn / AI Elements 用的语义色，映射到本项目的暗色调色板 */
-  --color-background: #0b0b0c;
-  --color-foreground: #ededea;
-  --color-card: #131315;
-  --color-card-foreground: #ededea;
-  --color-popover: #131315;
-  --color-popover-foreground: #ededea;
-  --color-primary: #ededea;
-  --color-primary-foreground: #0b0b0c;
-  --color-secondary: #1a1a1d;
-  --color-secondary-foreground: #ededea;
-  --color-muted-foreground: #8d8d86;
-  --color-accent: #1a1a1d;
-  --color-accent-foreground: #ededea;
-  --color-destructive: #e0644f;
-  --color-border: #2a2a2e;
-  --color-input: #2a2a2e;
-  --color-ring: #c8a96a;
+  /* shadcn / AI Elements 用的语义色，亮色版 */
+  --color-background: #f7f5f0;
+  --color-foreground: #141412;
+  --color-card: #ffffff;
+  --color-card-foreground: #141412;
+  --color-popover: #ffffff;
+  --color-popover-foreground: #141412;
+  --color-primary: #141412;
+  --color-primary-foreground: #f7f5f0;
+  --color-secondary: #efebdd;
+  --color-secondary-foreground: #141412;
+  --color-muted-foreground: #6b6a62;
+  --color-accent: #efebdd;
+  --color-accent-foreground: #141412;
+  --color-destructive: #9f2f2d;
+  --color-border: rgba(20, 20, 18, 0.09);
+  --color-input: rgba(20, 20, 18, 0.09);
+  --color-ring: #2e2a25;
 
   --ease-mass: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root {
+  --bezel-shell: rgba(20, 20, 18, 0.035);
+  --bezel-edge: rgba(20, 20, 18, 0.08);
+  --core-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --grain-opacity: 0.022;
+  color-scheme: light;
 }
 
 @layer base {
@@ -58,7 +68,7 @@
   }
   ::selection {
     background: var(--color-brass);
-    color: #0b0b0c;
+    color: var(--color-canvas);
   }
   :focus-visible {
     outline: 2px solid var(--color-brass);
@@ -69,7 +79,7 @@
     height: 8px;
   }
   ::-webkit-scrollbar-thumb {
-    background: #2f2f34;
+    background: var(--color-chrome);
     border-radius: 8px;
   }
   ::-webkit-scrollbar-track {
@@ -79,15 +89,15 @@
 
 @layer components {
   .bezel {
-    background: rgb(255 255 255 / 0.04);
-    border: 1px solid rgb(255 255 255 / 0.07);
+    background: var(--bezel-shell);
+    border: 1px solid var(--bezel-edge);
     border-radius: 26px;
     padding: 5px;
   }
   .bezel-core {
     background: var(--color-surface);
     border-radius: 21px;
-    box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.06);
+    box-shadow: var(--core-highlight);
   }
   .eyebrow {
     font-family: var(--font-mono);
@@ -101,7 +111,7 @@
     inset: 0;
     z-index: 50;
     pointer-events: none;
-    opacity: 0.035;
+    opacity: var(--grain-opacity);
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 }
@@ -121,39 +131,40 @@
   60%, 100% { transform: translateX(100%); }
 }
 
-/* 首页用亮色 Editorial 版式：暖纸底、深墨、衬线巨标题。工作台仍是暗色仪表。 */
-.editorial {
-  --color-canvas: #f7f5f0;
-  --color-surface: #ffffff;
-  --color-raised: #efebdd;
-  --color-hairline: rgba(20, 20, 18, 0.09);
-  --color-ink: #141412;
-  --color-muted: #6b6a62;
-  --color-brass: #2e2a25;
-  --color-signal: #346538;
-  --color-alert: #9f2f2d;
-  --color-secondary: #efebdd;
-  --color-accent: #efebdd;
-  background: var(--color-canvas);
-  color: var(--color-ink);
-}
-
-.editorial .grain {
-  opacity: 0.022;
-}
-
-.editorial .bezel {
-  background: rgba(20, 20, 18, 0.035);
-  border-color: rgba(20, 20, 18, 0.08);
-}
-
-.editorial .bezel-core {
-  background: var(--color-surface);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
-}
-
-.editorial .eyebrow {
-  color: #8a887e;
+/* 暗色主题：工作台的仪表观感，也适用于暗色下的首页。 */
+.theme-dark {
+  --color-canvas: #0b0b0c;
+  --color-surface: #131315;
+  --color-raised: #1a1a1d;
+  --color-hairline: #2a2a2e;
+  --color-ink: #ededea;
+  --color-muted: #8d8d86;
+  --color-brass: #c8a96a;
+  --color-signal: #6ee7a8;
+  --color-alert: #e0644f;
+  --color-chrome: #26262a;
+  --color-background: #0b0b0c;
+  --color-foreground: #ededea;
+  --color-card: #131315;
+  --color-card-foreground: #ededea;
+  --color-popover: #131315;
+  --color-popover-foreground: #ededea;
+  --color-primary: #ededea;
+  --color-primary-foreground: #0b0b0c;
+  --color-secondary: #1a1a1d;
+  --color-secondary-foreground: #ededea;
+  --color-muted-foreground: #8d8d86;
+  --color-accent: #1a1a1d;
+  --color-accent-foreground: #ededea;
+  --color-destructive: #e0644f;
+  --color-border: #2a2a2e;
+  --color-input: #2a2a2e;
+  --color-ring: #c8a96a;
+  --bezel-shell: rgb(255 255 255 / 0.04);
+  --bezel-edge: rgb(255 255 255 / 0.07);
+  --core-highlight: inset 0 1px 1px rgb(255 255 255 / 0.06);
+  --grain-opacity: 0.035;
+  color-scheme: dark;
 }
 
 [data-reveal] {

@@ -51,7 +51,7 @@ export function StyleMenu({ value, disabled = false, onPick }: Props) {
               title={direction.blurb}
               className={cn(
                 "flex items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors duration-300",
-                value === direction.id ? "bg-brass/15 text-ink" : "text-muted hover:bg-white/5 hover:text-ink",
+                value === direction.id ? "bg-brass/15 text-ink" : "text-muted hover:bg-raised hover:text-ink",
               )}
             >
               <span className="flex shrink-0 overflow-hidden rounded-full" aria-hidden="true">

@@ -96,3 +96,5 @@ time	decision	why	evidence	outcome
 2026-12-03T11:30	画廊改非对称 bento	三列等宽网格是被禁的套路	首件 col-span-2 + 大预览	实测首件占两列
 2026-12-03T11:35	入场动效用 IntersectionObserver	不用 window scroll 监听，避免持续重排	use-reveal.ts，进视口加 is-in	实测滚动进入时淡入上移
 2026-12-03T11:40	bento 大卡加 min-w-0	grid 轨道被 1240px 的 iframe 撑爆，390 视口横向溢出	article 加 min-w-0 overflow-hidden	三视口复测无溢出
+2026-12-03T12:00	亮色改为全局默认，暗色作用域化	用户要求默认亮色；两套令牌一套组件	@theme 亮色 + .theme-dark 覆盖	useTheme 记 localStorage，首帧前应用防闪色
+2026-12-03T12:05	组件颜色全部走令牌	写死的 bg-white/12 在亮色下不可见	清掉残留，加 --color-chrome	两主题三视口复测无溢出

@@ -3,6 +3,8 @@ import { Composer } from "../components/composer";
 import { StylePicker } from "../components/style-picker";
 import { STYLE_DIRECTIONS } from "../shared/styles";
 import type { Config, ProjectCard, StyleId, UploadInput } from "../shared/protocol";
+import type { Theme } from "../theme";
+import { ThemeToggle } from "../components/theme-toggle";
 import { createProject, deleteProject, getConfig, listProjects, previewUrl } from "./api";
 import { forgetVisit, readRecent, type RecentEntry } from "./recent";
 import { useReveal } from "../hooks/use-reveal";
@@ -12,9 +14,11 @@ const EXAMPLES = ["做个番茄钟", "做个销售看板", "做个能出声的�
 
 interface Props {
   navigate: (to: string) => void;
+  theme: Theme;
+  onToggleTheme: () => void;
 }
 
-export function Home({ navigate }: Props) {
+export function Home({ navigate, theme, onToggleTheme }: Props) {
   const [config, setConfig] = useState<Config | null>(null);
   const [cards, setCards] = useState<ProjectCard[]>([]);
   const [style, setStyle] = useState<StyleId | null>(null);
@@ -67,10 +71,13 @@ export function Home({ navigate }: Props) {
         {/* Editorial Split：左边巨型字与输入，右边三件示例按 Z 轴层叠 */}
         <div className="grid items-start gap-16 lg:grid-cols-[1.05fr_0.95fr] lg:gap-20">
           <section>
-            <p data-reveal className="eyebrow inline-flex items-center gap-2 rounded-full border border-hairline px-3 py-1">
-              <span className="h-1.5 w-1.5 rounded-full bg-signal" aria-hidden="true" />
-              Atoms · 一句话工厂
-            </p>
+            <div className="flex items-center justify-between gap-4">
+              <p data-reveal className="eyebrow inline-flex items-center gap-2 rounded-full border border-hairline px-3 py-1">
+                <span className="h-1.5 w-1.5 rounded-full bg-signal" aria-hidden="true" />
+                Atoms · 一句话工厂
+              </p>
+              <ThemeToggle theme={theme} onToggle={onToggleTheme} />
+            </div>
             <h1
               data-reveal
               data-delay="1"

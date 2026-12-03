@@ -5,7 +5,9 @@ import "@fontsource-variable/dm-sans";
 import "@fontsource-variable/jetbrains-mono";
 import "./index.css";
 import { App } from "./App";
+import { applyStoredThemeEarly } from "./theme";
 
+applyStoredThemeEarly();
 const root = document.getElementById("root");
 if (root !== null) {
   createRoot(root).render(
