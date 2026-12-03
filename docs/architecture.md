@@ -202,3 +202,13 @@ AI 交互组件用 shadcn 的 AI Elements（`https://registry.ai-sdk.dev/{name}.
 3. **重置**：`POST /reset` **不开 Pi**——直接按存储里的 base + delta 重放 `atoms.meta` 拿回原始需求，`deleteAll` 连调度作业一起清空，主动 abort 让对象重启，再按原需求重建。适用于 wipe 也走不通的场合。
 
 崩溃循环的表象是「Pi 恢复某个生成任务，往 pi.live 写进度时抛 PathError，对象崩，闹钟重启，每几秒一轮」。诊断时注意 `pi_tasks` 没有 `state` 列，状态在 `record` JSON 里——按列名过滤会静默吞掉查询错误，看起来像没有任务。
+
+## 首页是亮色编辑版式，工作台是暗色仪表
+
+两处刻意不同：首页是给人看的门面，暖纸底、衬线巨标题、胶片颗粒；工作台是干活的仪表，暗色高密度。切主题靠一个 `.editorial` 作用域类覆盖 CSS 变量，不用重写组件。
+
+版式取 Editorial Split 加 Z 轴层叠：左边巨型衬线字与输入框，右边三件示例斜置堆叠，hover 摆正。画廊是非对称 bento，第一件占两列。
+
+入场动效走 `useReveal` 的 IntersectionObserver，进视口才加 `is-in`——不挂 window 的 scroll 监听。动画只改 transform 与 opacity；颗粒纹理固定在 `pointer-events-none` 层。
+
+一个坑记下来：非对称 bento 里大卡的 iframe 是 1240px 宽，`overflow-hidden` 只裁显示，grid 轨道仍会被 `min-width:auto` 撑爆，390px 视口横向溢出。卡片加 `min-w-0` 才好。
