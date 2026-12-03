@@ -12,6 +12,13 @@ import { cn } from "@/lib/utils";
 
 const EXAMPLES = ["做个番茄钟", "做个销售看板", "做个能出声的鼓机", "做个单词记忆卡片"];
 
+const CREW = [
+  ["制作人", "把一句话拆成可判定的需求", "先读你给的参考图与链接，缺什么补什么"],
+  ["视觉总监", "定下风格并给出具体数值", "色板、字体、圆角、动效曲线，落到能抄进 CSS 的程度"],
+  ["前端工程师", "写出单文件 HTML", "零外链、可直接运行；校验不过就按原因重写"],
+  ["评审员", "逐条对照需求验收", "不合格给出具体意见，最多返修一次"],
+] as const;
+
 interface Props {
   navigate: (to: string) => void;
   theme: Theme;
@@ -62,207 +69,242 @@ export function Home({ navigate, theme, onToggleTheme }: Props) {
   const listed = new Set(cards.map((card) => card.id));
   const elsewhere = recent.filter((entry) => !listed.has(entry.id));
   const ready = config?.modelReady ?? false;
-  const seeds = cards.filter((card) => card.seed).slice(0, 3);
+  const seeds = cards.filter((card) => card.seed);
 
   return (
-    <main ref={revealRef} className="editorial relative min-h-[100dvh] pb-32">
-      <div className="grain" aria-hidden="true" />
-      <div className="relative mx-auto w-full max-w-[1280px] px-4 pt-20 sm:px-8 sm:pt-28">
-        {/* Editorial Split：左边巨型字与输入，右边三件示例按 Z 轴层叠 */}
-        <div className="grid items-start gap-16 lg:grid-cols-[1.05fr_0.95fr] lg:gap-20">
-          <section>
-            <div className="flex items-center justify-between gap-4">
-              <p data-reveal className="eyebrow inline-flex items-center gap-2 rounded-full border border-hairline px-3 py-1">
-                <span className="h-1.5 w-1.5 rounded-full bg-signal" aria-hidden="true" />
-                Atoms · 一句话工厂
-              </p>
-              <ThemeToggle theme={theme} onToggle={onToggleTheme} />
-            </div>
-            <h1
-              data-reveal
-              data-delay="1"
-              className="mt-7 font-display text-[clamp(3rem,7.2vw,6.4rem)] leading-[0.98] tracking-[-0.035em]"
-            >
-              一句话，
-              <br />
-              一个能玩的
-              <br />
-              应用。
-            </h1>
-            <p
-              data-reveal
-              data-delay="2"
-              className="mt-7 max-w-[46ch] text-[16.5px] leading-[1.8] text-muted"
-            >
-              四个 agent 角色分工：制作人写需求，视觉总监定风格，前端工程师写代码，评审员逐条验收。
-              产物是一个自包含的 HTML 文件，右侧当场能点。整条流水线跑在 Durable Object 的 SQLite 上，关掉页面回来还在。
-            </p>
+    <main ref={revealRef} className="relative min-h-[100dvh] pb-28">
+      {/* 顶栏 */}
+      <header className="mx-auto flex w-full max-w-[1200px] items-center justify-between px-4 pt-6 sm:px-8">
+        <span className="font-mono text-[11px] tracking-[0.3em] text-ink uppercase">Atoms</span>
+        <ThemeToggle theme={theme} onToggle={onToggleTheme} />
+      </header>
 
-            <div data-reveal data-delay="3" className="mt-10">
-              <Composer
-                placeholder="想让它做个什么？例如「做个番茄钟，到点提醒我休息」"
-                submitLabel="开始生成"
-                busy={busy}
-                onSubmit={start}
-                hint="⌘ + Enter 提交 · 可粘贴或拖入参考图 · 贴链接会去读那个网页"
-              />
-            </div>
-
-            <div data-reveal data-delay="4" className="mt-6">
-              <p className="eyebrow mb-3">风格方向 · 留空由视觉总监决定</p>
-              <StylePicker value={style} onChange={setStyle} />
-            </div>
-
-            <div data-reveal data-delay="4" className="mt-6 flex flex-wrap gap-2">
-              {EXAMPLES.map((example) => (
-                <button
-                  key={example}
-                  type="button"
-                  onClick={() => start(example)}
-                  disabled={busy}
-                  className="rounded-full border border-hairline px-3.5 py-1.5 text-[12px] text-muted transition-all duration-500 ease-mass hover:border-ink/25 hover:text-ink active:scale-[0.97] disabled:opacity-40"
-                >
-                  {example}
-                </button>
-              ))}
-            </div>
-
-            {error !== null ? (
-              <p className="mt-5 rounded-2xl border border-alert/40 bg-alert/10 px-4 py-3 text-[13px] text-alert">{error}</p>
-            ) : null}
-
-            {config !== null && config.demo ? (
-              <div className="mt-6 rounded-2xl border border-brass/30 bg-white/70 px-5 py-4">
-                <p className="font-mono text-[10px] tracking-[0.2em] text-brass uppercase">离线演示模式</p>
-                <p className="mt-2 text-[13px] leading-relaxed text-muted">
-                  没有检测到模型凭证，现在用 pi-ai 的 faux provider 脚本化扮演四个角色。
-                  会话、工具、校验与 Durable Object 存储走的都是真实路径，只有模型这一段是脚本，
-                  产物从内置的应用模板按选定风格渲染。配好{" "}
-                  <code className="font-mono text-ink">ATOMS_MODEL_BASE_URL</code>、
-                  <code className="font-mono text-ink">ATOMS_MODEL_API_KEY</code> 与{" "}
-                  <code className="font-mono text-ink">ATOMS_MODEL</code> 后重启，就换成真实模型生成。
-                </p>
-              </div>
-            ) : null}
-
-            {config !== null && !ready ? (
-              <div className="mt-6 rounded-2xl border border-alert/35 bg-alert/8 px-5 py-4">
-                <p className="font-mono text-[10px] tracking-[0.2em] text-alert uppercase">模型未配置</p>
-                <p className="mt-2 text-[13px] leading-relaxed text-muted">
-                  生成需要模型。设置 <code className="font-mono text-ink">ATOMS_MODEL_BASE_URL</code>、
-                  <code className="font-mono text-ink">ATOMS_MODEL_API_KEY</code> 与{" "}
-                  <code className="font-mono text-ink">ATOMS_MODEL</code> 后重启开发服务器；
-                  或者在 Cloudflare 上配好 AI Gateway。下面的示例作品不依赖模型，现在就能玩。
-                </p>
-              </div>
-            ) : null}
-          </section>
-
-          <section className="relative hidden lg:block" aria-label="示例作品">
-            {/* Z 轴层叠：三件示例斜置堆起来，hover 摆正 */}
-            {seeds.map((card, index) => {
-              const tilt = [-2.4, 1.6, 3][index] ?? 0;
-              const lift = index * 92;
-              return (
-                <div
-                  key={card.id}
-                  data-reveal
-                  data-delay={String(index + 1)}
-                  className="absolute w-[80%] transition-all duration-700 ease-mass"
-                  style={{
-                    top: `${lift}px`,
-                    zIndex: 10 - index,
-                    transform: `rotate(${tilt}deg)`,
-                    insetInlineStart: `${index * 38}px`,
-                  }}
-                >
-                  <div className="bezel transition-transform duration-700 ease-mass hover:rotate-0">
-                    <div className="bezel-core overflow-hidden">
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/w/${card.id}`)}
-                        aria-label={`打开示例 ${card.title}`}
-                        className="group block w-full text-left"
-                      >
-                        <div className="relative h-[236px] overflow-hidden border-b border-hairline bg-canvas">
-                          {card.version > 0 ? (
-                            <iframe
-                              src={previewUrl(card.id, card.version)}
-                              title={card.title}
-                              loading="lazy"
-                              sandbox="allow-scripts allow-forms"
-                              className="pointer-events-none h-[700px] w-[1180px] origin-top-left border-0"
-                              style={{ transform: "scale(0.26)" }}
-                            />
-                          ) : null}
-                        </div>
-                        <div className="flex items-center justify-between px-4 py-3">
-                          <span className="text-[13px] tracking-tight text-ink">{card.title}</span>
-                          <span className="font-mono text-[9.5px] tracking-[0.16em] text-muted uppercase">
-                            {card.style !== null ? STYLE_DIRECTIONS[card.style].name : ""}
-                          </span>
-                        </div>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-            <div className="h-[400px]" aria-hidden="true" />
-          </section>
-        </div>
-
-        {/* 机组：编辑体四步说明 */}
-        <section className="mt-28">
-          <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
-            <div data-reveal>
-              <p className="eyebrow">机组 · 怎么工作</p>
-              <h2 className="mt-4 font-display text-[clamp(1.9rem,3.4vw,2.8rem)] leading-[1.1] tracking-[-0.025em]">
-                四个角色，一条流水线。
-              </h2>
-              <p className="mt-5 max-w-[44ch] text-[15.5px] leading-[1.8] text-muted">
-                每个角色是一个独立的 agent 运行时。制作人先读你给的参考图与链接，
-                视觉总监把风格落成能抄进 CSS 的数值，前端工程师写出零外链的单文件 HTML，
-                评审员逐条对照需求验收，最多一次返修。
-              </p>
-            </div>
-            <ol className="space-y-0 border-t border-hairline">
-              {[
-                ["制作人", "把一句话变成 4 到 8 条可判定的需求"],
-                ["视觉总监", "选定风格方向，给出能抄进 CSS 的数值"],
-                ["前端工程师", "写单文件 HTML，零外链，校验不过就重写"],
-                ["评审员", "逐条对照需求验收，最多一次返修"],
-              ].map(([name, job], index) => (
-                <li
-                  key={name}
-                  data-reveal
-                  data-delay={String(index + 1)}
-                  className="flex gap-5 border-b border-hairline py-6"
-                >
-                  <span className="mt-1 font-mono text-[11px] text-brass">{String(index + 1).padStart(2, "0")}</span>
-                  <span className="min-w-0">
-                    <span className="block text-[15px] tracking-tight text-ink">{name}</span>
-                    <span className="mt-1 block text-[13px] leading-relaxed text-muted">{job}</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </div>
+      <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-8">
+        {/* 承诺：一句话进，一个应用出。证据紧随其后。 */}
+        <section className="pt-14 sm:pt-20">
+          <h1 className="max-w-[16ch] text-[clamp(2.9rem,7vw,5.6rem)] font-bold leading-[1.04] tracking-[-0.045em] text-ink">
+            一句话，
+            <br />
+            一个应用。
+          </h1>
+          <p className="mt-7 max-w-[52ch] text-[17px] leading-[1.8] text-muted">
+            说一句话。四个 agent 接手：写需求、定风格、写代码、验收。
+            几十秒后，应用就在这里运行，可以直接上手。
+          </p>
         </section>
 
-        {elsewhere.length > 0 ? (
-          <section className="mt-24">
-            <div data-reveal className="flex items-baseline justify-between border-b border-hairline pb-4">
-              <h2 className="font-display text-[26px] tracking-[-0.02em]">最近打开</h2>
-              <p className="eyebrow">在别的浏览器或标签页开过的</p>
+        <section className="mt-12 max-w-[760px]">
+          <Composer
+            placeholder="描述你想要的应用，例如「做个番茄钟，到点提醒我休息」"
+            submitLabel="开始生成"
+            busy={busy}
+            onSubmit={start}
+            hint="⌘ + Enter 提交 · 可粘贴或拖入参考图 · 贴链接会去读那个网页"
+          />
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            <StylePicker value={style} onChange={setStyle} />
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {EXAMPLES.map((example) => (
+              <button
+                key={example}
+                type="button"
+                onClick={() => start(example)}
+                disabled={busy}
+                className="rounded-full border border-hairline px-3.5 py-1.5 text-[12px] text-muted transition-all duration-500 ease-mass hover:border-ink/25 hover:text-ink active:scale-[0.97] disabled:opacity-40"
+              >
+                {example}
+              </button>
+            ))}
+          </div>
+
+          {error !== null ? (
+            <p className="mt-5 rounded-2xl border border-alert/40 bg-alert/10 px-4 py-3 text-[13px] text-alert">{error}</p>
+          ) : null}
+
+          {config !== null && config.demo ? (
+            <div className="mt-6 rounded-2xl border border-hairline bg-surface px-5 py-4">
+              <p className="font-mono text-[10px] tracking-[0.2em] text-brass uppercase">离线演示模式</p>
+              <p className="mt-2 text-[13px] leading-relaxed text-muted">
+                没有检测到模型凭证，四个角色由内置脚本扮演：会话、工具、校验与存储走的都是真实路径，
+                只有模型这一段是脚本。配好 <code className="font-mono text-ink">ATOMS_MODEL_BASE_URL</code>、
+                <code className="font-mono text-ink">ATOMS_MODEL_API_KEY</code> 与{" "}
+                <code className="font-mono text-ink">ATOMS_MODEL</code> 后重启，就换成真实模型生成。
+              </p>
             </div>
-            <div data-reveal className="mt-5 flex flex-wrap gap-2.5">
+          ) : null}
+
+          {config !== null && !ready ? (
+            <div className="mt-6 rounded-2xl border border-alert/35 bg-alert/8 px-5 py-4">
+              <p className="font-mono text-[10px] tracking-[0.2em] text-alert uppercase">模型未配置</p>
+              <p className="mt-2 text-[13px] leading-relaxed text-muted">
+                设置 <code className="font-mono text-ink">ATOMS_MODEL_BASE_URL</code>、
+                <code className="font-mono text-ink">ATOMS_MODEL_API_KEY</code> 与{" "}
+                <code className="font-mono text-ink">ATOMS_MODEL</code> 后重启开发服务器；
+                或者在 Cloudflare 上配好 AI Gateway。下面的示例作品不依赖模型，现在就能上手。
+              </p>
+            </div>
+          ) : null}
+        </section>
+      </div>
+
+      {/* 证据：三件示例应用，当场能上手。 */}
+      <section className="mt-20 sm:mt-28">
+        <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-8">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-[clamp(1.4rem,2.6vw,2rem)] font-bold tracking-[-0.03em] text-ink">
+              现在就能上手的三件。
+            </h2>
+            <p className="text-[13px] text-muted">真实运行，不是截图。</p>
+          </div>
+        </div>
+        <div className="mx-auto mt-8 grid w-full max-w-[1400px] gap-5 px-4 sm:px-8 lg:grid-cols-[1.4fr_1fr_1fr]">
+          {seeds.map((card, index) => (
+            <article
+              key={card.id}
+              data-reveal
+              data-delay={String(index + 1)}
+              className={cn("group min-w-0", index === 0 && "lg:-mt-6")}
+            >
+              <div className="overflow-hidden rounded-2xl border border-hairline bg-surface transition-all duration-700 ease-mass group-hover:-translate-y-1.5 group-hover:shadow-[0_24px_60px_rgba(0,0,0,0.12)]">
+                <button
+                  type="button"
+                  onClick={() => navigate(`/w/${card.id}`)}
+                  aria-label={`打开示例 ${card.title}`}
+                  className="block w-full text-left"
+                >
+                  <div className="relative h-[240px] overflow-hidden border-b border-hairline">
+                    {card.version > 0 ? (
+                      <iframe
+                        src={previewUrl(card.id, card.version)}
+                        title={card.title}
+                        loading="lazy"
+                        sandbox="allow-scripts allow-forms"
+                        className="pointer-events-none h-[720px] w-[1280px] origin-top-left border-0"
+                        style={{ transform: "scale(0.28)", transformOrigin: "0 0" }}
+                      />
+                    ) : null}
+                  </div>
+                  <div className="px-4 py-3.5">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-[14px] tracking-tight text-ink">{card.title}</span>
+                      <span className="font-mono text-[9.5px] tracking-[0.16em] text-muted uppercase">
+                        {card.style !== null ? STYLE_DIRECTIONS[card.style].name : ""}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-[12px] text-muted">点开即玩，追问可以改成你的版本</p>
+                  </div>
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {/* 过程：四个角色，每一步看得见 */}
+      <section className="mt-24 sm:mt-32">
+        <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-8">
+          <h2 className="max-w-[24ch] text-[clamp(1.4rem,2.6vw,2rem)] font-bold leading-[1.25] tracking-[-0.03em] text-ink">
+            四个 agent 接手之后，每一步都看得见。
+          </h2>
+          <div className="mt-10 grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+            {CREW.map(([name, job, detail], index) => (
+              <div key={name} data-reveal data-delay={String(index + 1)} className="border-t-2 border-ink pt-5">
+                <span className="font-mono text-[10px] tracking-[0.2em] text-muted uppercase">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <h3 className="mt-3 text-[16px] font-bold tracking-tight text-ink">{name}</h3>
+                <p className="mt-1.5 text-[13px] font-medium leading-relaxed text-ink/85">{job}</p>
+                <p className="mt-2 text-[12.5px] leading-relaxed text-muted">{detail}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 你的应用 */}
+      {cards.some((card) => !card.seed) ? (
+        <section className="mt-24">
+          <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-8">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-[clamp(1.4rem,2.6vw,2rem)] font-bold tracking-[-0.03em] text-ink">你的应用</h2>
+              <p className="text-[13px] text-muted">追问可以继续改稿</p>
+            </div>
+            <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {cards
+                .filter((card) => !card.seed)
+                .map((card) => (
+                  <article
+                    key={card.id}
+                    data-reveal
+                    className="group min-w-0 overflow-hidden rounded-2xl border border-hairline bg-surface transition-all duration-700 ease-mass hover:-translate-y-1"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/w/${card.id}`)}
+                      aria-label={`打开 ${card.title}`}
+                      className="block w-full text-left"
+                    >
+                      <div className="relative h-[200px] overflow-hidden border-b border-hairline">
+                        {card.version > 0 ? (
+                          <iframe
+                            src={previewUrl(card.id, card.version)}
+                            title={card.title}
+                            loading="lazy"
+                            sandbox="allow-scripts allow-forms"
+                            className="pointer-events-none h-[720px] w-[1280px] origin-top-left border-0"
+                            style={{ transform: "scale(0.28)", transformOrigin: "0 0" }}
+                          />
+                        ) : (
+                          <div className="flex h-full items-center justify-center text-[12px] text-muted">
+                            机组正在写
+                          </div>
+                        )}
+                      </div>
+                      <div className="px-4 py-3.5">
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="text-[14px] tracking-tight text-ink">{card.title}</span>
+                          {card.style !== null ? (
+                            <span className="flex shrink-0 overflow-hidden rounded-full" aria-hidden="true">
+                              {STYLE_DIRECTIONS[card.style].swatch.map((color) => (
+                                <span key={color} className="h-2 w-2" style={{ background: color }} />
+                              ))}
+                            </span>
+                          ) : null}
+                        </div>
+                        <p className="mt-0.5 line-clamp-1 text-[12px] text-muted">{card.prompt}</p>
+                      </div>
+                    </button>
+                    <div className="flex justify-end border-t border-hairline px-4 py-2">
+                      <button
+                        type="button"
+                        onClick={() => remove(card.id)}
+                        className="text-[12px] text-muted transition-colors duration-500 hover:text-alert"
+                      >
+                        删除
+                      </button>
+                    </div>
+                  </article>
+                ))}
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      {/* 最近打开 */}
+      {elsewhere.length > 0 ? (
+        <section className="mt-20">
+          <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-8">
+            <p className="font-mono text-[10px] tracking-[0.2em] text-muted uppercase">
+              最近打开 · 在别的浏览器或标签页
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2.5">
               {elsewhere.map((entry) => (
                 <button
                   key={entry.id}
                   type="button"
                   onClick={() => navigate(`/w/${entry.id}`)}
-                  className="group flex items-center gap-3 rounded-full border border-hairline bg-surface py-2 pr-4 pl-3 transition-all duration-500 ease-mass hover:border-brass/50 active:scale-[0.98]"
+                  className="group flex items-center gap-3 rounded-full border border-hairline bg-surface py-2 pr-4 pl-3 transition-all duration-500 ease-mass hover:border-ink/30 active:scale-[0.98]"
                 >
                   <span className="flex overflow-hidden rounded-full" aria-hidden="true">
                     {(entry.style !== null ? STYLE_DIRECTIONS[entry.style].swatch : ["#efebdd", "#6b6a62", "#141412"]).map(
@@ -272,101 +314,24 @@ export function Home({ navigate, theme, onToggleTheme }: Props) {
                     )}
                   </span>
                   <span className="text-[13px] text-ink/85 group-hover:text-ink">{entry.title}</span>
-                  <span className="font-mono text-[9.5px] tracking-[0.14em] text-muted uppercase">{entry.id}</span>
                 </button>
               ))}
             </div>
-          </section>
-        ) : null}
-
-        <section className="mt-24">
-          <div data-reveal className="flex items-baseline justify-between border-b border-hairline pb-4">
-            <h2 className="font-display text-[30px] tracking-[-0.02em]">我的项目与示例</h2>
-            <p className="eyebrow">{cards.length} 件</p>
-          </div>
-
-          <div className="mt-9 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
-            {cards.map((card, index) => {
-              const lead = index === 0;
-              return (
-                <article
-                  key={card.id}
-                  data-reveal
-                  data-delay={String(Math.min(3, index % 3) + 1)}
-                  className={cn("bezel group min-w-0 overflow-hidden", lead && "sm:col-span-2")}
-                >
-                  <div className="bezel-core overflow-hidden">
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/w/${card.id}`)}
-                      className="block w-full text-left"
-                      aria-label={`打开 ${card.title}`}
-                    >
-                      <div
-                        className={cn(
-                          "relative overflow-hidden border-b border-hairline bg-canvas",
-                          lead ? "h-[300px]" : "h-[210px]",
-                        )}
-                      >
-                        {card.version > 0 ? (
-                          <iframe
-                            src={previewUrl(card.id, card.version)}
-                            title={card.title}
-                            loading="lazy"
-                            sandbox="allow-scripts allow-forms"
-                            className={cn(
-                              "pointer-events-none origin-top-left border-0",
-                              lead ? "h-[980px] w-[1240px]" : "h-[760px] w-[1280px]",
-                            )}
-                            style={{
-                              transform: lead ? "scale(0.42)" : "scale(0.25)",
-                              transformOrigin: "0 0",
-                            }}
-                          />
-                        ) : (
-                          <div className="flex h-full items-center justify-center font-mono text-[11px] tracking-[0.2em] text-muted uppercase">
-                            生成中
-                          </div>
-                        )}
-                      </div>
-                      <div className="p-5">
-                        <div className="flex items-center gap-2">
-                          {card.style !== null ? (
-                            <span className="flex overflow-hidden rounded-full" aria-hidden="true">
-                              {STYLE_DIRECTIONS[card.style].swatch.map((color) => (
-                                <span key={color} className="h-2 w-2" style={{ background: color }} />
-                              ))}
-                            </span>
-                          ) : null}
-                          <span className="font-mono text-[10px] tracking-[0.16em] text-muted uppercase">
-                            {card.style !== null ? STYLE_DIRECTIONS[card.style].name : "待定"}
-                            {card.seed ? " · 示例" : ""}
-                          </span>
-                        </div>
-                        <h3 className={cn("mt-2.5 tracking-tight text-ink", lead ? "text-[19px]" : "text-[16px]")}>
-                          {card.title}
-                        </h3>
-                        <p className="mt-1 line-clamp-1 text-[12.5px] text-muted">{card.prompt}</p>
-                      </div>
-                    </button>
-                    {!card.seed ? (
-                      <div className="flex justify-end border-t border-hairline px-4 py-2">
-                        <button
-                          type="button"
-                          onClick={() => remove(card.id)}
-                          className="font-mono text-[10px] tracking-[0.16em] text-muted uppercase transition-colors duration-500 hover:text-alert"
-                        >
-                          删除
-                        </button>
-                      </div>
-                    ) : null}
-                  </div>
-                </article>
-              );
-            })}
           </div>
         </section>
-      </div>
+      ) : null}
+
+      {/* 尾注 */}
+      <footer className="mt-24">
+        <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-8">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-hairline pt-6">
+            <span className="font-mono text-[10px] tracking-[0.2em] text-muted uppercase">Atoms</span>
+            <span className="text-[12px] text-muted">
+              产物零外链，自包含单文件 HTML · 跑在 Cloudflare 的 Durable Object 上
+            </span>
+          </div>
+        </div>
+      </footer>
     </main>
   );
 }

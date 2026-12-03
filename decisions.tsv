@@ -98,3 +98,7 @@ time	decision	why	evidence	outcome
 2026-12-03T11:40	bento 大卡加 min-w-0	grid 轨道被 1240px 的 iframe 撑爆，390 视口横向溢出	article 加 min-w-0 overflow-hidden	三视口复测无溢出
 2026-12-03T12:00	亮色改为全局默认，暗色作用域化	用户要求默认亮色；两套令牌一套组件	@theme 亮色 + .theme-dark 覆盖	useTheme 记 localStorage，首帧前应用防闪色
 2026-12-03T12:05	组件颜色全部走令牌	写死的 bg-white/12 在亮色下不可见	清掉残留，加 --color-chrome	两主题三视口复测无溢出
+2026-12-03T11:20	H1 去掉「玩」字并整页从零重建	用户点名去玩、从零开始、面向公众访客	mk-copywriting 公式 + Now you can 检验	H1「一句话，一个应用。」，正文面向访客完整解释
+2026-12-03T11:25	写 PRODUCT.md 并确认 register	product 为主，首页按 brand 门面处理	AskUserQuestion 一轮访谈确认	PRODUCT.md 落地，loader hasProduct=true
+2026-12-03T11:30	首页从零重建：证据前置	产物即证据原则；编杂志腔已退场	承诺段→证据段→过程段→你的应用	三件示例大中小排布，点开即玩
+2026-12-03T11:35	补 DESIGN.md	代码已有令牌体系，document 流程可直接生成	DESIGN.md 按实际令牌写	loader hasDesign=true
