@@ -1,3 +1,4 @@
+import { ArrowUpRight, ImagePlus } from "lucide-react";
 import { useId, useRef, useState, type ClipboardEvent, type DragEvent, type FormEvent, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import type { UploadInput } from "../shared/protocol";
@@ -230,11 +231,7 @@ export function Composer({
                     compact ? "h-8 w-8" : "h-10 w-10",
                   )}
                 >
-                  <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4">
-                    <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
-                    <circle cx="5.5" cy="6.5" r="1.2" />
-                    <path d="M2 11l3.5-3.5 3 3L11 8l3 3" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
+                  <ImagePlus size={15} strokeWidth={1.5} />
                 </button>
               </>
             ) : null}
@@ -257,9 +254,7 @@ export function Composer({
                   compact ? "h-6 w-6" : "h-8 w-8",
                 )}
               >
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.6">
-                  <path d="M3 11L11 3M11 3H5M11 3V9" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
+                <ArrowUpRight size={14} strokeWidth={1.6} />
               </span>
             </button>
           </div>

@@ -151,11 +151,10 @@ export function Home({ navigate, theme, onToggleTheme }: Props) {
       {/* 证据：三件示例应用，当场能上手。 */}
       <section className="mt-20 sm:mt-28">
         <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-8">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div>
             <h2 className="text-[clamp(1.4rem,2.6vw,2rem)] font-bold tracking-[-0.03em] text-ink">
-              现在就能上手的三件。
+              现在就能上手的三件。真实运行，不是截图。
             </h2>
-            <p className="text-[13px] text-muted">真实运行，不是截图。</p>
           </div>
         </div>
         <div className="mx-auto mt-8 grid w-full max-w-[1400px] gap-5 px-4 sm:px-8 lg:grid-cols-[1.4fr_1fr_1fr]">
@@ -210,10 +209,7 @@ export function Home({ navigate, theme, onToggleTheme }: Props) {
           <div className="mt-10 grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
             {CREW.map(([name, job, detail], index) => (
               <div key={name} data-reveal data-delay={String(index + 1)} className="border-t-2 border-ink pt-5">
-                <span className="font-mono text-[10px] tracking-[0.2em] text-muted uppercase">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-                <h3 className="mt-3 text-[16px] font-bold tracking-tight text-ink">{name}</h3>
+                <h3 className="text-[16px] font-bold tracking-tight text-ink">{name}</h3>
                 <p className="mt-1.5 text-[13px] font-medium leading-relaxed text-ink/85">{job}</p>
                 <p className="mt-2 text-[12.5px] leading-relaxed text-muted">{detail}</p>
               </div>
@@ -226,9 +222,8 @@ export function Home({ navigate, theme, onToggleTheme }: Props) {
       {cards.some((card) => !card.seed) ? (
         <section className="mt-24">
           <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-8">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="text-[clamp(1.4rem,2.6vw,2rem)] font-bold tracking-[-0.03em] text-ink">你的应用</h2>
-              <p className="text-[13px] text-muted">追问可以继续改稿</p>
+            <div>
+              <h2 className="text-[clamp(1.4rem,2.6vw,2rem)] font-bold tracking-[-0.03em] text-ink">你的应用。追问可以继续改稿。</h2>
             </div>
             <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {cards
@@ -295,9 +290,7 @@ export function Home({ navigate, theme, onToggleTheme }: Props) {
       {elsewhere.length > 0 ? (
         <section className="mt-20">
           <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-8">
-            <p className="font-mono text-[10px] tracking-[0.2em] text-muted uppercase">
-              最近打开 · 在别的浏览器或标签页
-            </p>
+            <p className="text-[13px] text-muted">在别的浏览器或标签页里开过的，从这里回去。</p>
             <div className="mt-4 flex flex-wrap gap-2.5">
               {elsewhere.map((entry) => (
                 <button

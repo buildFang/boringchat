@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { Moon, Sun } from "lucide-react";
 import type { Theme } from "../theme";
 
 interface Props {
@@ -23,23 +24,7 @@ export function ThemeToggle({ theme, onToggle, className }: Props) {
         className,
       )}
     >
-      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
-        {dark ? (
-          <>
-            <circle cx="8" cy="8" r="3.2" />
-            <path
-              d="M8 1.4v1.6M8 13v1.6M1.4 8h1.6M13 8h1.6M3.5 3.5l1.1 1.1M11.4 11.4l1.1 1.1M12.5 3.5l-1.1 1.1M4.6 11.4l-1.1 1.1"
-              strokeLinecap="round"
-            />
-          </>
-        ) : (
-          <path
-            d="M13.2 9.7A5.6 5.6 0 0 1 6.3 2.8a5.6 5.6 0 1 0 6.9 6.9Z"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        )}
-      </svg>
+      {dark ? <Sun size={14} strokeWidth={1.5} /> : <Moon size={14} strokeWidth={1.5} />}
     </button>
   );
 }

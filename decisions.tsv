@@ -102,3 +102,8 @@ time	decision	why	evidence	outcome
 2026-12-03T11:25	写 PRODUCT.md 并确认 register	product 为主，首页按 brand 门面处理	AskUserQuestion 一轮访谈确认	PRODUCT.md 落地，loader hasProduct=true
 2026-12-03T11:30	首页从零重建：证据前置	产物即证据原则；编杂志腔已退场	承诺段→证据段→过程段→你的应用	三件示例大中小排布，点开即玩
 2026-12-03T11:35	补 DESIGN.md	代码已有令牌体系，document 流程可直接生成	DESIGN.md 按实际令牌写	loader hasDesign=true
+2026-12-03T11:50	图标换 lucide-react	两个 taste 技能都禁手绘 SVG 图标；项目已依赖 lucide	ArrowUpRight/ImagePlus/Sun/Moon 替换手绘路径	统一 strokeWidth 1.5
+2026-12-03T11:55	浮在右侧的说明文字收进标题	 taste 9.F 明令禁止右上角浮动小字	三处改为并入标题或删除	版式更干净
+2026-12-03T12:10	首页 H1 与标题/meta 去掉「玩」	延续上轮 H1 决策到 title 与描述	index.html title 改「一句话，一个应用」	一致
+2026-12-03T12:15	SSE 流加 10 分钟硬上限	浏览器每主机 6 条并发的额度被不关闭的 SSE 流占满，页面打不开	AbortSignal 超时上限 + 循环条件	EventSource 自动重连，体验无损
+2026-12-03T12:20	vite server.host=true	用户 dev server 只绑 IPv6，Playwright IPv4 连接超时	curl ::1 12ms、127.0.0.1 拒绝	需重启 dev server 生效
