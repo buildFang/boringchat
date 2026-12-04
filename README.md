@@ -86,7 +86,7 @@ pnpm exec void deploy --platform cloudflare
 
 已验证：
 
-- `pnpm test` 45 项全过，`pnpm typecheck`、`pnpm lint`、`pnpm build` 全绿，零 warning。
+- `pnpm test` 46 项全过，`pnpm typecheck`、`pnpm lint`、`pnpm build` 全绿，零 warning。
 - **真实模型端到端跑通。** 端点 `https://open.bigmodel.cn/api/anthropic`，模型 `glm-5.3-flash`，走 `anthropic-messages`。输入「做个番茄钟，专注 25 分钟休息 5 分钟，到点提醒我」并指定瑞士工业风格：制作人写出 8 条需求，视觉总监给出 Archivo Black + JetBrains Mono 与完整色值，工程师写出 93.7 KB 单文件应用，评审员逐条判定后 pass。浏览器实测点开始秒数从 25:00 走到 24:57，点暂停停住，零外部请求。
 - 离线演示模式下，四个角色依次调用 `write_brief`、`write_design`、`write_app`、`write_review`，产物落进 Durable Object，评审给 pass。
 - 四种应用 × 六种风格共 24 组产物全部通过 `validateApp`，注入字体后仍在上限内。

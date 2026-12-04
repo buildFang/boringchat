@@ -250,7 +250,7 @@ export function createRoleExtension(role: RoleId): Extension {
       const existing = brief !== undefined && brief.items.length > 0 ? `\n\n已有${briefBlock(brief)}` : "";
       const current =
         artifact !== undefined && artifact.version > 0
-          ? `\n\n已有产物 v${artifact.version}，${artifact.bytes} 字节。这一轮是追问，输出增量需求。`
+          ? `\n\n已有产物 v${artifact.version}，${artifact.bytes} 字节。这一轮是追问，输出修订后的完整需求清单。`
           : "";
       return head + existing + current;
     }

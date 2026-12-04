@@ -20,7 +20,7 @@ pnpm lint
 pnpm test
 ```
 
-期望：45 项全部通过。覆盖 `validateApp` 的截断、外链、过小、过大、无脚本、合格六类输入；`projectLane` 对 streaming、tool、failed 三种状态的投影；四种应用 × 六种风格共 24 组产物的校验与互异性；三个手写示例的校验；离线演示 provider 的角色路由、section 覆盖语义与追问重调用。
+期望：46 项全部通过。覆盖 `validateApp` 的截断、外链、过小、过大、无脚本、合格六类输入；`projectLane` 对 streaming、tool、failed 三种状态的投影；四种应用 × 六种风格共 24 组产物的校验与互异性；三个手写示例的校验；离线演示 provider 的角色路由、section 覆盖语义与追问重调用；`docs/generation.md` 与 `src/shared/roles.ts` 角色提示词的逐字同步。
 
 ```bash
 pnpm build
