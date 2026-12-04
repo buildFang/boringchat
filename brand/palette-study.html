@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Atoms · 天空配色怎么用才不像 AI 生成的</title>
+    <style>
+      :root {
+        --ink: #17171a;
+        --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+        --sans: "Geist Sans", -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; }
+      body { font-family: var(--sans); color: var(--ink); background: #f4f4f2; -webkit-font-smoothing: antialiased; }
+
+      .wrap { max-width: 1180px; margin: 0 auto; padding: 72px 32px 96px; }
+      .eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.62; }
+      h1 { font-size: 40px; line-height: 1.15; letter-spacing: -0.025em; font-weight: 600; margin: 14px 0 0; max-width: 22ch; }
+      .lede { margin: 18px 0 0; max-width: 56ch; font-size: 16px; line-height: 1.7; opacity: 0.72; }
+
+      h2 { font-size: 13px; font-family: var(--mono); letter-spacing: 0.1em; text-transform: uppercase; font-weight: 500; margin: 0 0 14px; opacity: 0.62; }
+      section { margin-top: 72px; }
+      .note { margin: 14px 0 0; font-size: 13px; line-height: 1.7; opacity: 0.7; max-width: 64ch; }
+
+      /* ── 反例：把配色当装饰刷在控件上 ───────────────────────── */
+      .bad {
+        border-radius: 20px;
+        padding: 40px;
+        color: #fff;
+        background:
+          radial-gradient(120% 90% at 10% 0%, #6f96f0 0%, transparent 55%),
+          radial-gradient(90% 80% at 100% 20%, #e78da5 0%, transparent 60%),
+          linear-gradient(180deg, #0d0b1f, #17133a);
+        position: relative;
+        overflow: hidden;
+      }
+      .bad::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(60% 50% at 50% 100%, rgba(111, 150, 240, 0.55), transparent 70%);
+        filter: blur(40px);
+      }
+      .bad > * { position: relative; z-index: 1; }
+      .bad h3 {
+        margin: 0;
+        font-size: 34px;
+        line-height: 1.2;
+        letter-spacing: -0.02em;
+        background: linear-gradient(92deg, #b7e3fb, #e78da5 55%, #6f96f0);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      .bad p { margin: 12px 0 24px; max-width: 46ch; font-size: 15px; line-height: 1.7; color: rgba(255, 255, 255, 0.72); }
+      .bad .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+      .bad .btn {
+        height: 44px;
+        padding: 0 22px;
+        border: 0;
+        border-radius: 999px;
+        color: #fff;
+        font-size: 14px;
+        font-weight: 500;
+        background: linear-gradient(92deg, #4b9ef4, #6f96f0 45%, #e78da5);
+        box-shadow: 0 12px 34px -8px rgba(111, 150, 240, 0.75);
+      }
+      .bad .ghost {
+        height: 44px;
+        padding: 0 22px;
+        border-radius: 999px;
+        font-size: 14px;
+        color: #fff;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid transparent;
+        background-clip: padding-box;
+        box-shadow: 0 0 0 1px rgba(183, 227, 251, 0.45);
+        backdrop-filter: blur(12px);
+      }
+      .bad .card {
+        margin-top: 24px;
+        padding: 18px 20px;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.07);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        backdrop-filter: blur(16px);
+        font-size: 13px;
+        color: rgba(255, 255, 255, 0.8);
+      }
+
+      /* ── 正例：天空只做底，界面只用一种墨色 ───────────────────── */
+      .sky {
+        border-radius: 20px;
+        overflow: hidden;
+        position: relative;
+        color: var(--ink);
+      }
+      .sky--sunrise { background: linear-gradient(180deg, #fee2ce 0%, #fdd2c7 33%, #fca3a4 67%, #e78da5 100%); }
+      .sky--cloud { background: linear-gradient(180deg, #b7e3fb 0%, #abe0fd 33%, #b7cafa 67%, #e4c3ea 100%); }
+      .sky--cruising { background: linear-gradient(180deg, #64c5fc 0%, #59befd 33%, #4b9ef4 67%, #3a86eb 100%); }
+      .sky--strato { background: linear-gradient(180deg, #6f96f0 0%, #628dec 33%, #626ace 67%, #4854b7 100%); color: #fff; }
+
+      .hero { padding: 28px 32px 0; }
+      .hero .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+      .mark { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+      .mark svg { width: 22px; height: 22px; }
+      .hero h3 { margin: 56px 0 0; font-size: clamp(38px, 5.2vw, 62px); line-height: 1.06; letter-spacing: -0.03em; font-weight: 600; max-width: 15ch; }
+      .hero .sub { margin: 22px 0 0; max-width: 48ch; font-size: 16px; line-height: 1.7; opacity: 0.78; }
+      .composer {
+        margin: 30px 0 0;
+        max-width: 660px;
+        background: #fff;
+        border: 1px solid rgba(23, 23, 26, 0.16);
+        border-radius: 12px;
+        padding: 12px;
+      }
+      .composer .ph { min-height: 52px; font-size: 15px; line-height: 1.6; color: rgba(23, 23, 26, 0.42); }
+      .composer .acts { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+      .composer .chip { height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(23, 23, 26, 0.14); background: #fff; font-size: 12px; display: flex; align-items: center; gap: 6px; color: rgba(23, 23, 26, 0.7); }
+      .composer .go { margin-left: auto; height: 40px; padding: 0 8px 0 20px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 10px; }
+      .composer .go i { width: 26px; height: 26px; border-radius: 999px; background: rgba(255, 255, 255, 0.16); display: grid; place-items: center; font-style: normal; font-size: 13px; }
+      .examples { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 16px 0 0; max-width: 660px; }
+      .examples span { font-size: 12px; opacity: 0.7; }
+      .examples b { font-weight: 400; font-size: 13px; padding: 6px 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.5); border: 1px solid rgba(23, 23, 26, 0.12); }
+
+      /* 仪器面板式的数据条：参考图里最关键的一层，它让配色看起来是被测量出来的 */
+      .panel {
+        margin-top: 44px;
+        border-top: 1px solid currentColor;
+        border-top-color: color-mix(in srgb, currentColor 22%, transparent);
+        padding: 16px 32px 20px;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 18px;
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: 0.04em;
+      }
+      .panel div { display: flex; justify-content: space-between; gap: 10px; opacity: 0.78; }
+      .panel div span:first-child { opacity: 0.7; }
+      .swatches { display: flex; gap: 6px; padding: 0 32px 24px; }
+      .swatches i { flex: 1; height: 34px; border-radius: 8px; border: 1px solid rgba(23, 23, 26, 0.12); }
+
+      /* ── 四个角色 = 四段高度 ─────────────────────────────── */
+      .climb { display: grid; gap: 0; border-radius: 20px; overflow: hidden; }
+      .rung { display: grid; grid-template-columns: 120px 1fr; gap: 28px; align-items: start; padding: 30px 32px; }
+      .rung .alt { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; opacity: 0.72; }
+      .rung .alt b { display: block; font-family: var(--sans); font-size: 30px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 6px; }
+      .rung h4 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+      .rung p { margin: 8px 0 0; font-size: 14px; line-height: 1.7; max-width: 58ch; opacity: 0.86; }
+      .rung p.meta { font-size: 12.5px; opacity: 0.68; }
+
+      .rules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 26px; }
+      .rules div { border-top: 1px solid rgba(23, 23, 26, 0.16); padding-top: 14px; font-size: 13.5px; line-height: 1.7; }
+      .rules b { display: block; font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 500; opacity: 0.6; margin-bottom: 6px; }
+
+      /* ── 十片天空的完整数据 ─────────────────────────────── */
+      .skies { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; margin-top: 22px; }
+      .one { border-radius: 12px; overflow: hidden; border: 1px solid rgba(23, 23, 26, 0.1); background: #fff; }
+      .one .band { height: 112px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.06em; }
+      .one .band b { font-family: var(--sans); font-size: 19px; font-weight: 600; letter-spacing: -0.01em; }
+      .one .meta { padding: 10px 12px 12px; font-size: 12px; }
+      .one .meta i { display: block; font-style: normal; font-size: 13px; font-weight: 500; margin-bottom: 6px; }
+      .one .meta code { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10.5px; opacity: 0.72; line-height: 1.7; }
+      .one .meta code span:first-child { opacity: 0.7; }
+      .verdict { margin-top: 18px; font-size: 13px; line-height: 1.75; opacity: 0.75; max-width: 68ch; }
+
+      @media (max-width: 1100px) {
+        .skies { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+
+      @media (max-width: 900px) {
+        .panel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .rules { grid-template-columns: 1fr; }
+        .rung { grid-template-columns: 1fr; gap: 10px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <p class="eyebrow">Atoms · palette study</p>
+      <h1>这套天空配色，贴进应用就变 AI 味，问题不在颜色。</h1>
+      <p class="lede">
+        参考图好看，是因为天空只当底，界面只用一种墨色，剩下的是等宽小字和发丝线。
+        贴进应用变味，是因为把天空刷到了按钮、卡片、描边和阴影上。
+      </p>
+
+      <section>
+        <h2>十片天空的完整数据</h2>
+        <div class="skies">
+          <div class="one">
+            <div class="band" style="background: linear-gradient(180deg, #fee2ce 0%, #fdd2c7 33%, #fca3a4 67%, #e78da5 100%)">
+              <span>01/10</span><b>0 m</b>
+            </div>
+            <div class="meta"><i>Sunrise</i>
+              <code><span>FROM</span><span>#FEE2CE</span></code>
+              <code><span>VIA</span><span>#FCA3A4</span></code>
+              <code><span>TO</span><span>#E78DA5</span></code>
+            </div>
+          </div>
+          <div class="one">
+            <div class="band" style="background: linear-gradient(180deg, #b7e3fb 0%, #abe0fd 33%, #b7cafa 67%, #e4c3ea 100%)">
+              <span>02/10</span><b>2 km</b>
+            </div>
+            <div class="meta"><i>Cloud Line</i>
+              <code><span>FROM</span><span>#B7E3FB</span></code>
+              <code><span>VIA</span><span>#B7CAFA</span></code>
+              <code><span>TO</span><span>#E4C3EA</span></code>
+            </div>
+          </div>
+          <div class="one">
+            <div class="band" style="background: linear-gradient(180deg, #64c5fc 0%, #59befd 33%, #4b9ef4 67%, #3a86eb 100%)">
+              <span>03/10</span><b>11 km</b>
+            </div>
+            <div class="meta"><i>Cruising</i>
+              <code><span>FROM</span><span>#64C5FC</span></code>
+              <code><span>VIA</span><span>#4B9EF4</span></code>
+              <code><span>TO</span><span>#3A86EB</span></code>
+            </div>
+          </div>
+          <div class="one">
+            <div class="band" style="background: linear-gradient(180deg, #6f96f0 0%, #628dec 33%, #626ace 67%, #4854b7 100%); color: #fff">
+              <span>04/10</span><b>50 km</b>
+            </div>
+            <div class="meta"><i>Stratosphere</i>
+              <code><span>FROM</span><span>#6F96F0</span></code>
+              <code><span>VIA</span><span>#628DEC</span></code>
+              <code><span>TO</span><span>#4854B7</span></code>
+            </div>
+          </div>
+          <div class="one">
+            <div class="band" style="background: linear-gradient(180deg, #21569e 0%, #174a8d 33%, #123e82 67%, #0d306f 100%); color: #fff">
+              <span>05/10</span><b>100 km</b>
+            </div>
+            <div class="meta"><i>Kármán Line</i>
+              <code><span>FROM</span><span>#21569E</span></code>
+              <code><span>VIA</span><span>#174A8D</span></code>
+              <code><span>TO</span><span>#0D306F</span></code>
+            </div>
+          </div>
+          <div class="one">
+            <div class="band" style="background: linear-gradient(180deg, #1c458e 0%, #113b7d 33%, #102c6a 67%, #0e235e 100%); color: #fff">
+              <span>06/10</span><b>400 km</b>
+            </div>
+            <div class="meta"><i>Low Orbit</i>
+              <code><span>FROM</span><span>#1C458E</span></code>
+              <code><span>VIA</span><span>#113B7D</span></code>
+              <code><span>TO</span><span>#0E235E</span></code>
+            </div>
+          </div>
+          <div class="one">
+            <div class="band" style="background: linear-gradient(180deg, #443784 0%, #322b71 33%, #252266 67%, #1c1b5a 100%); color: #fff">
+              <span>07/10</span><b>444 ly</b>
+            </div>
+            <div class="meta"><i>Pleiades</i>
+              <code><span>FROM</span><span>#443784</span></code>
+              <code><span>VIA</span><span>#322B71</span></code>
+              <code><span>TO</span><span>#1C1B5A</span></code>
+            </div>
+          </div>
+          <div class="one">
+            <div class="band" style="background: linear-gradient(180deg, #5c3976 0%, #4e2f6a 33%, #2a1e56 67%, #1d164d 100%); color: #fff">
+              <span>08/10</span><b>1,344 ly</b>
+            </div>
+            <div class="meta"><i>Orion Nebula</i>
+              <code><span>FROM</span><span>#5C3976</span></code>
+              <code><span>VIA</span><span>#4E2F6A</span></code>
+              <code><span>TO</span><span>#1D164D</span></code>
+            </div>
+          </div>
+          <div class="one">
+            <div class="band" style="background: linear-gradient(180deg, #283167 0%, #19234f 33%, #0a1845 67%, #061242 100%); color: #fff">
+              <span>09/10</span><b>2.5 M ly</b>
+            </div>
+            <div class="meta"><i>Andromeda</i>
+              <code><span>FROM</span><span>#283167</span></code>
+              <code><span>VIA</span><span>#19234F</span></code>
+              <code><span>TO</span><span>#061242</span></code>
+            </div>
+          </div>
+          <div class="one">
+            <div class="band" style="background: linear-gradient(180deg, #0d1d46 0%, #051333 33%, #02102f 67%, #000b29 100%); color: #fff">
+              <span>10/10</span><b>13.8 B ly</b>
+            </div>
+            <div class="meta"><i>Edge of Light</i>
+              <code><span>FROM</span><span>#0D1D46</span></code>
+              <code><span>VIA</span><span>#051333</span></code>
+              <code><span>TO</span><span>#000B29</span></code>
+            </div>
+          </div>
+        </div>
+        <p class="verdict">
+          十张里有七张是深蓝或深紫。这七张正是 AI 味最重的色系，一旦碰到按钮或描边就回不来。
+          前三张是浅底墨字，第四张起一律换白字。这套图自己的规矩是文字颜色跟着底的亮度走，不跟着色相走。
+          整组是一条越爬越暗的高度刻度，不是一套可以混用的界面色板。
+        </p>
+      </section>
+
+      <section>
+        <h2>反例 · 把配色当装饰</h2>
+        <div class="bad">
+          <h3>一句话，一个应用。</h3>
+          <p>渐变标题、渐变按钮、玻璃卡片、彩色辉光。四样凑齐，就是一眼 AI 的味道。</p>
+          <div class="row">
+            <button class="btn">做出来</button>
+            <button class="ghost">看看示例</button>
+          </div>
+          <div class="card">卡片也带渐变描边与模糊背景，于是整个页面没有一个安静的落脚点。</div>
+        </div>
+        <p class="note">
+          这四样东西各自都合法，凑在一起就互相抢。天空是全屏最亮的东西，把它刷在控件上，控件就没有层级了。
+        </p>
+      </section>
+
+      <section>
+        <h2>正例 · 天空只做底</h2>
+        <div class="sky sky--sunrise">
+          <div class="hero">
+            <div class="top">
+              <span class="mark">
+                <svg viewBox="0 0 100 100" fill="none" aria-hidden="true">
+                  <path d="M38 14 H66 A20 20 0 0 1 86 34 V66 A20 20 0 0 1 66 86 H34 A20 20 0 0 1 14 66 V38" stroke="currentColor" stroke-width="7" stroke-linecap="round" />
+                  <circle cx="50" cy="50" r="8.5" fill="currentColor" />
+                  <rect x="46" y="10" width="8" height="8" fill="currentColor" />
+                  <rect x="86" y="46" width="8" height="8" fill="currentColor" />
+                  <rect x="46" y="86" width="8" height="8" fill="currentColor" />
+                  <rect x="10" y="46" width="8" height="8" fill="currentColor" />
+                </svg>
+                Atoms
+              </span>
+              <span class="eyebrow">Atoms · 单文件 HTML 生成器</span>
+            </div>
+            <h3>一句话，一个应用。</h3>
+            <p class="sub">说一句话。四个 agent 接手，写需求、定风格、写代码、验收，逐条过了才交付。</p>
+            <div class="composer">
+              <div class="ph">描述你想要的应用，例如「做个番茄钟，到点提醒我休息」</div>
+              <div class="acts">
+                <span class="chip">风格</span>
+                <span class="chip">参考图</span>
+                <span class="go">做出来 <i>↗</i></span>
+              </div>
+            </div>
+            <div class="examples">
+              <span>或者试试</span>
+              <b>做个番茄钟</b>
+              <b>做个销售看板</b>
+              <b>做个能出声的鼓机</b>
+            </div>
+          </div>
+          <div class="panel">
+            <div><span>FROM</span><span>#FEE2CE</span></div>
+            <div><span>VIA</span><span>#FCA3A4</span></div>
+            <div><span>TO</span><span>#E78DA5</span></div>
+            <div><span>ANGLE</span><span>180°</span></div>
+          </div>
+          <div class="swatches">
+            <i style="background: #fee2ce"></i>
+            <i style="background: #fdd2c7"></i>
+            <i style="background: #fca3a4"></i>
+            <i style="background: #e78da5"></i>
+          </div>
+        </div>
+        <p class="note">
+          输入框是白面，按钮是墨色，芯片是白面。天空一个色都没碰控件，它只当底。
+          底部那条等宽数据把配色写成读数，这是参考图里最耐看的一层。
+        </p>
+      </section>
+
+      <section>
+        <h2>四个角色 = 四段高度</h2>
+        <div class="climb">
+          <div class="rung sky--sunrise">
+            <div class="alt"><b>0 m</b>Sunrise</div>
+            <div>
+              <h4>制作人</h4>
+              <p>把一句话拆成可判定的需求。</p>
+              <p class="meta">先读你给的参考图与链接，缺什么补什么。</p>
+            </div>
+          </div>
+          <div class="rung sky--cloud">
+            <div class="alt"><b>2 km</b>Cloud Line</div>
+            <div>
+              <h4>视觉总监</h4>
+              <p>定下风格并给出具体数值。</p>
+              <p class="meta">色板、字体、圆角、动效曲线，落到能抄进 CSS 的程度。</p>
+            </div>
+          </div>
+          <div class="rung sky--cruising">
+            <div class="alt"><b>11 km</b>Cruising</div>
+            <div>
+              <h4>前端工程师</h4>
+              <p>写出单文件 HTML。</p>
+              <p class="meta">零外链、可直接运行；校验不过就按原因重写。</p>
+            </div>
+          </div>
+          <div class="rung sky--strato">
+            <div class="alt"><b>50 km</b>Stratosphere</div>
+            <div>
+              <h4>评审员</h4>
+              <p>逐条对照需求验收。</p>
+              <p class="meta">不合格给出具体意见，最多返修一次。</p>
+            </div>
+          </div>
+        </div>
+        <p class="note">
+          配色在这里有了意思。一句话从地面爬到平流层，四段高度对应四个角色。
+          第四段换成白字，因为深底上墨字读不动。
+        </p>
+      </section>
+
+      <section>
+        <h2>六条规矩</h2>
+        <div class="rules">
+          <div><b>01 天空只做底</b>一屏一片天空，全幅铺满。天空不碰按钮、描边、阴影和图标。</div>
+          <div><b>02 界面只留一种墨色</b>深底用白字，浅底用墨字。控件一律白面或墨面，不跟着天空变色。</div>
+          <div><b>03 把配色写成读数</b>等宽小字标出 FROM / VIA / TO / ANGLE 与高度，让它像仪表而不像壁纸。</div>
+          <div><b>04 一次只用一片</b>同一个页面里不要同时出现两片天空，除非它们承担进度含义。</div>
+          <div><b>05 对比度按底色定</b>浅天空配墨字，深天空配白字，不靠半透明硬凑。</div>
+          <div><b>06 不加发光</b>天空本身已经是最亮的东西，再叠辉光只会糊。</div>
+        </div>
+      </section>
+    </div>
+  </body>
+</html>

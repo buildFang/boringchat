@@ -16,6 +16,9 @@
   --color-input-border: #c9c9c9;
   --color-ink: #171717;
   --color-muted: #4d4d4d;
+  --color-core: #cbe94f;
+  --color-core-ink: #556b16;
+  --color-core-rgb: 203 233 79;
   --color-signal: #2f6f4f;
   --color-alert: #b42318;
   --color-chrome: #e4e4e7;
@@ -64,6 +67,11 @@
   html {
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+  }
+  /* 平滑滚动只挂在首页：工作台左栏有自己的滚动语义（docs/verify.md 7c、7l），
+     全局挂上会波及程序化滚动。落点靠区块自己的 scroll-mt，这里不再叠一层。 */
+  html.atoms-home {
+    scroll-behavior: smooth;
   }
   body {
     margin: 0;
@@ -114,6 +122,14 @@
     background: var(--color-surface);
     border: 1px solid var(--color-input-border);
     border-radius: 12px;
+    transition:
+      border-color 240ms var(--ease-out-soft),
+      box-shadow 240ms var(--ease-out-soft);
+  }
+  /* 聚焦环：跟着焦点走，不跟高度走。不是投影。 */
+  .prompt-box:focus-within {
+    border-color: color-mix(in srgb, var(--color-ink) 34%, var(--color-input-border));
+    box-shadow: 0 0 0 3px rgb(var(--color-core-rgb) / 0.22);
   }
   .eyebrow {
     font-family: var(--font-mono);
@@ -121,6 +137,111 @@
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--color-muted);
+  }
+  /* 跳到内容：键盘用户第一个可聚焦的东西，视觉上藏起来。 */
+  .skip-link {
+    position: fixed;
+    top: -60px;
+    left: 16px;
+    z-index: 100;
+    border-radius: 999px;
+    background: var(--color-ink);
+    color: var(--color-canvas);
+    padding: 8px 16px;
+    font-size: 13px;
+    transition: top 200ms var(--ease-out-soft);
+  }
+  .skip-link:focus-visible {
+    top: 16px;
+  }
+}
+
+/* 颗粒层：一层固定噪点压在整个页面上，纯平矢量看着发死。
+   亮色用 multiply 压暗，暗色用 screen 提亮。鼠标事件穿透。 */
+.grain {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  opacity: 0.028;
+  mix-blend-mode: multiply;
+}
+
+.theme-dark .grain {
+  opacity: 0.05;
+  mix-blend-mode: screen;
+}
+
+/* 核心光晕：hero 右上角一枚核色辉光，替品牌原子图占住右边的空场。 */
+.core-glow {
+  position: absolute;
+  border-radius: 999px;
+  background: radial-gradient(
+    closest-side,
+    rgb(var(--color-core-rgb) / 0.5),
+    rgb(var(--color-core-rgb) / 0.12) 55%,
+    transparent 72%
+  );
+  filter: blur(28px);
+  animation: core-breathe 7s var(--ease-mass) infinite;
+}
+
+/* 过程段：四段高度色带（brand/palette-study.png 的 01–04 号）。
+   色带是内容不是主题件，两种主题下不变；段内文字颜色跟着底的明度走，
+   也固定写死。墨字三段，白字一段。 */
+.sky-sunrise {
+  --climb-ink: #17171a;
+  --climb-soft: rgb(23 23 26 / 0.74);
+  --climb-num: #556b16;
+  background: linear-gradient(180deg, #fee2ce 0%, #fdd2c7 33%, #fca3a4 67%, #e78da5 100%);
+}
+.sky-cloud {
+  --climb-ink: #17171a;
+  --climb-soft: rgb(23 23 26 / 0.74);
+  --climb-num: #556b16;
+  background: linear-gradient(180deg, #b7e3fb 0%, #abe0fd 33%, #b7cafa 67%, #e4c3ea 100%);
+}
+.sky-cruising {
+  --climb-ink: #17171a;
+  --climb-soft: rgb(23 23 26 / 0.74);
+  --climb-num: #556b16;
+  background: linear-gradient(180deg, #64c5fc 0%, #59befd 33%, #4b9ef4 67%, #3a86eb 100%);
+}
+.sky-strato {
+  --climb-ink: #ffffff;
+  --climb-soft: rgb(255 255 255 / 0.8);
+  --climb-num: #d6f26b;
+  background: linear-gradient(180deg, #6f96f0 0%, #628dec 33%, #626ace 67%, #4854b7 100%);
+}
+.climb-ink {
+  color: var(--climb-ink);
+}
+.climb-soft {
+  color: var(--climb-soft);
+}
+.climb-num {
+  color: var(--climb-num);
+}
+
+/* hero 背景的极淡网格：从上往下淡出，不喧宾夺主。 */
+.core-grid {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--color-ink) 6%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--color-ink) 6%, transparent) 1px, transparent 1px);
+  background-size: 72px 72px;
+  -webkit-mask-image: radial-gradient(ellipse 90% 70% at 60% 0%, #000 10%, transparent 72%);
+  mask-image: radial-gradient(ellipse 90% 70% at 60% 0%, #000 10%, transparent 72%);
+}
+
+@keyframes core-breathe {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 0.85;
   }
 }
 
@@ -149,6 +270,9 @@
   --color-input-border: #3d3d42;
   --color-ink: #ededea;
   --color-muted: #a1a1a6;
+  --color-core: #d6f26b;
+  --color-core-ink: #d6f26b;
+  --color-core-rgb: 214 242 107;
   --color-signal: #6ee7a8;
   --color-alert: #f08a80;
   --color-chrome: #2c2c30;

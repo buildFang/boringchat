@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Atoms · Brand System</title>
+    <style>
+      @font-face {
+        font-family: "Geist";
+        src: url("./fonts/geist-sans-latin-400-normal.woff2") format("woff2");
+        font-weight: 400;
+      }
+      @font-face {
+        font-family: "Geist";
+        src: url("./fonts/geist-sans-latin-500-normal.woff2") format("woff2");
+        font-weight: 500;
+      }
+      @font-face {
+        font-family: "Geist";
+        src: url("./fonts/geist-sans-latin-600-normal.woff2") format("woff2");
+        font-weight: 600;
+      }
+      @font-face {
+        font-family: "Geist Mono";
+        src: url("./fonts/geist-mono-latin-400-normal.woff2") format("woff2");
+        font-weight: 400;
+      }
+      @font-face {
+        font-family: "Geist Mono";
+        src: url("./fonts/geist-mono-latin-500-normal.woff2") format("woff2");
+        font-weight: 500;
+      }
+
+      :root {
+        --ink: #0a0a0a;
+        --panel: #101012;
+        --panel-2: #16161a;
+        --line: #232327;
+        --line-strong: #34343a;
+        --paper: #fafafa;
+        --white: #ffffff;
+        --grey: #8a8a90;
+        --grey-dim: #55555c;
+        --lime: #d6f26b;
+        --sans: "Geist", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+        --mono: "Geist Mono", "PingFang SC", "Hiragino Sans GB", monospace;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        width: 1600px;
+        height: 1200px;
+        overflow: hidden;
+        background: var(--ink);
+        color: var(--paper);
+        font-family: var(--sans);
+        -webkit-font-smoothing: antialiased;
+        position: relative;
+      }
+
+      body::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.5;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+        mix-blend-mode: overlay;
+      }
+
+      .board {
+        position: absolute;
+        inset: 0;
+        padding: 46px 48px 40px;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--line);
+        margin-bottom: 22px;
+      }
+      .head .mark {
+        width: 22px;
+        height: 22px;
+        vertical-align: -6px;
+        margin-right: 10px;
+        color: var(--paper);
+      }
+      .head b {
+        font-weight: 600;
+        font-size: 15px;
+        letter-spacing: -0.01em;
+      }
+      .mono {
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--grey-dim);
+      }
+
+      .grid {
+        flex: 1;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: repeat(3, 1fr);
+        gap: 22px;
+      }
+
+      .panel {
+        position: relative;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 22px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .panel > .tag {
+        font-family: var(--mono);
+        font-size: 9px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--grey-dim);
+      }
+      .panel > .num {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        font-family: var(--mono);
+        font-size: 9px;
+        letter-spacing: 0.14em;
+        color: #35353a;
+      }
+
+      /* 01 标志封面 */
+      .cover {
+        align-items: center;
+        justify-content: center;
+        gap: 22px;
+        background: radial-gradient(120% 100% at 50% 0%, #17171b 0%, var(--panel) 62%);
+      }
+      .cover .mark {
+        width: 108px;
+        height: 108px;
+        color: var(--paper);
+      }
+      .cover .word {
+        font-size: 46px;
+        font-weight: 600;
+        letter-spacing: -0.035em;
+        line-height: 1;
+      }
+      .cover .sub {
+        font-family: var(--mono);
+        font-size: 9.5px;
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: var(--grey-dim);
+        margin-top: -10px;
+      }
+
+      /* 02 标志构造 */
+      .build {
+        flex-direction: row;
+        gap: 18px;
+        align-items: center;
+      }
+      .build .art {
+        flex: 1;
+        height: 100%;
+        display: grid;
+        place-items: center;
+        background: #0c0c0e;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+      .build .notes {
+        width: 150px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .build .note b {
+        display: block;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--paper);
+        margin-bottom: 2px;
+      }
+      .build .note span {
+        font-family: var(--mono);
+        font-size: 9px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--grey-dim);
+      }
+      .build .small {
+        display: flex;
+        align-items: flex-end;
+        gap: 12px;
+        margin-top: 2px;
+      }
+      .build .small i {
+        display: block;
+        width: 26px;
+        height: 26px;
+        border-radius: 6px;
+        background: var(--panel-2);
+        border: 1px solid var(--line-strong);
+        position: relative;
+      }
+
+      /* 03 数字应用 */
+      .browser {
+        flex: 1;
+        margin-top: 14px;
+        border-radius: 8px;
+        overflow: hidden;
+        border: 1px solid var(--line-strong);
+        background: #0b0b0d;
+        display: flex;
+        flex-direction: column;
+      }
+      .bar {
+        height: 26px;
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 0 10px;
+        border-bottom: 1px solid var(--line);
+        background: #131316;
+      }
+      .bar i {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #33333a;
+      }
+      .bar u {
+        margin-left: 8px;
+        flex: 1;
+        height: 15px;
+        border-radius: 4px;
+        background: #1c1c20;
+        display: flex;
+        align-items: center;
+        padding: 0 8px;
+        font-family: var(--mono);
+        font-size: 8px;
+        letter-spacing: 0.08em;
+        color: #5d5d66;
+        text-decoration: none;
+      }
+      .shot {
+        flex: 1;
+        overflow: hidden;
+        position: relative;
+      }
+      .shot img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: top left;
+        display: block;
+      }
+
+      /* 04 品牌主张 */
+      .essence {
+        justify-content: center;
+        gap: 18px;
+        background: linear-gradient(180deg, var(--panel) 0%, #0d0d0f 100%);
+      }
+      .essence .line {
+        font-size: 40px;
+        font-weight: 600;
+        letter-spacing: -0.035em;
+        line-height: 1.22;
+      }
+      .essence .line em {
+        font-style: normal;
+        color: var(--lime);
+      }
+      .essence .en {
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: var(--grey);
+      }
+      .essence .rule {
+        width: 44px;
+        height: 2px;
+        background: var(--lime);
+      }
+
+      /* 05 色彩系统 */
+      .swatches {
+        flex: 1;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: repeat(2, 1fr);
+        gap: 10px;
+        margin-top: 14px;
+      }
+      .sw {
+        border-radius: 7px;
+        border: 1px solid var(--line);
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .sw b {
+        font-family: var(--mono);
+        font-size: 9px;
+        letter-spacing: 0.1em;
+        color: var(--grey-dim);
+        font-weight: 400;
+      }
+      .sw span {
+        font-family: var(--mono);
+        font-size: 9.5px;
+        letter-spacing: 0.06em;
+        color: var(--grey);
+      }
+      .sw.accent span {
+        color: var(--ink);
+      }
+
+      /* 06 字体 */
+      .type {
+        justify-content: center;
+        gap: 4px;
+      }
+      .type .aa {
+        font-size: 104px;
+        font-weight: 600;
+        letter-spacing: -0.05em;
+        line-height: 0.9;
+      }
+      .type .pair {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin-top: 14px;
+        padding-top: 12px;
+        border-top: 1px solid var(--line);
+      }
+      .type .pair b {
+        font-size: 13px;
+        font-weight: 500;
+      }
+      .type .pair u {
+        font-family: var(--mono);
+        font-size: 9.5px;
+        letter-spacing: 0.14em;
+        color: var(--grey-dim);
+        text-decoration: none;
+      }
+      .type .mono-sample {
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        color: var(--grey);
+        margin-top: 8px;
+      }
+
+      /* 07 实体应用 */
+      .physical {
+        justify-content: center;
+        align-items: center;
+        background: radial-gradient(90% 80% at 50% 100%, #1a1a1e 0%, var(--panel) 70%);
+      }
+      .card {
+        width: 196px;
+        height: 246px;
+        background: var(--paper);
+        border-radius: 8px;
+        padding: 22px;
+        transform: rotate(-7deg);
+        box-shadow: 0 34px 70px rgba(0, 0, 0, 0.62);
+        display: flex;
+        flex-direction: column;
+        color: var(--ink);
+      }
+      .card .mark {
+        width: 34px;
+        height: 34px;
+      }
+      .card .word {
+        margin-top: auto;
+        font-size: 19px;
+        font-weight: 600;
+        letter-spacing: -0.03em;
+      }
+      .card .url {
+        font-family: var(--mono);
+        font-size: 8.5px;
+        letter-spacing: 0.16em;
+        color: #8a8a90;
+        margin-top: 5px;
+      }
+      .card .rule {
+        height: 1px;
+        background: #e4e4e7;
+        margin: 14px 0 12px;
+      }
+
+      /* 08 图像氛围 */
+      .image {
+        padding: 0;
+      }
+      .image img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .image .tag {
+        position: absolute;
+        left: 18px;
+        bottom: 16px;
+        z-index: 2;
+        color: rgba(255, 255, 255, 0.62);
+      }
+
+      /* 09 系统细节 */
+      .detail {
+        gap: 14px;
+      }
+      .detail .row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .appicon {
+        width: 46px;
+        height: 46px;
+        border-radius: 11px;
+        background: var(--lime);
+        display: grid;
+        place-items: center;
+        color: var(--ink);
+        flex: none;
+      }
+      .appicon svg {
+        width: 26px;
+        height: 26px;
+      }
+      .chip {
+        font-family: var(--mono);
+        font-size: 9px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        padding: 6px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--line-strong);
+        color: var(--grey);
+      }
+      .chip.on {
+        border-color: rgba(214, 242, 107, 0.5);
+        color: var(--lime);
+      }
+      .terminal {
+        margin-top: auto;
+        border: 1px solid var(--line);
+        background: #0b0b0d;
+        border-radius: 8px;
+        padding: 12px 13px;
+        font-family: var(--mono);
+        font-size: 10.5px;
+        letter-spacing: 0.04em;
+        color: var(--grey);
+        display: flex;
+        gap: 8px;
+      }
+      .terminal b {
+        color: var(--lime);
+        font-weight: 500;
+      }
+      .terminal i {
+        font-style: normal;
+        color: var(--paper);
+      }
+      .detail .mini {
+        display: flex;
+        gap: 6px;
+      }
+      .detail .mini i {
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        background: #1a1a1e;
+        border: 1px solid var(--line);
+        display: grid;
+        place-items: center;
+        color: var(--grey-dim);
+      }
+      .detail .mini i b {
+        width: 7px;
+        height: 7px;
+        border-radius: 2px;
+        background: currentColor;
+        display: block;
+      }
+
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 14px;
+        margin-top: 18px;
+        border-top: 1px solid var(--line);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="board">
+      <div class="head">
+        <div>
+          <svg class="mark" viewBox="0 0 100 100" fill="none">
+            <path
+              d="M38 14 H66 A20 20 0 0 1 86 34 V66 A20 20 0 0 1 66 86 H34 A20 20 0 0 1 14 66 V38"
+              stroke="currentColor"
+              stroke-width="6"
+              stroke-linecap="round"
+            />
+            <circle cx="50" cy="50" r="8.5" fill="currentColor" />
+            <rect x="46" y="10" width="8" height="8" fill="currentColor" />
+            <rect x="86" y="46" width="8" height="8" fill="currentColor" />
+            <rect x="46" y="86" width="8" height="8" fill="currentColor" />
+            <rect x="10" y="46" width="8" height="8" fill="currentColor" />
+          </svg>
+          <b>Atoms</b>
+        </div>
+        <span class="mono">Brand System · v1 · 2026</span>
+      </div>
+
+      <div class="grid">
+        <!-- 01 -->
+        <section class="panel cover">
+          <span class="tag">Logo</span>
+          <span class="num">01</span>
+          <svg class="mark" viewBox="0 0 100 100" fill="none">
+            <path
+              d="M38 14 H66 A20 20 0 0 1 86 34 V66 A20 20 0 0 1 66 86 H34 A20 20 0 0 1 14 66 V38"
+              stroke="currentColor"
+              stroke-width="6"
+              stroke-linecap="round"
+            />
+            <circle cx="50" cy="50" r="8.5" fill="currentColor" />
+            <rect x="46" y="10" width="8" height="8" fill="currentColor" />
+            <rect x="86" y="46" width="8" height="8" fill="currentColor" />
+            <rect x="46" y="86" width="8" height="8" fill="currentColor" />
+            <rect x="10" y="46" width="8" height="8" fill="currentColor" />
+          </svg>
+          <div class="word">Atoms</div>
+          <div class="sub">One sentence · one app</div>
+        </section>
+
+        <!-- 02 -->
+        <section class="panel build">
+          <span class="tag">Construction</span>
+          <span class="num">02</span>
+          <div class="art">
+            <svg viewBox="0 0 220 220" width="100%" height="100%" fill="none">
+              <g stroke="#2c2c31" stroke-width="1">
+                <path d="M0 55H220M0 110H220M0 165H220M55 0V220M110 0V220M165 0V220" />
+              </g>
+              <circle cx="110" cy="110" r="72" stroke="#3a3a41" stroke-width="1" />
+              <circle cx="110" cy="110" r="96" stroke="#2c2c31" stroke-width="1" stroke-dasharray="3 6" />
+              <path d="M110 6V214M6 110H214" stroke="#3a3a41" stroke-width="1" />
+              <g stroke="#8a8a90" stroke-width="1.6" stroke-linecap="round">
+                <path d="M68 54 H138 A44 44 0 0 1 182 98 V122 A44 44 0 0 1 138 166 H82 A44 44 0 0 1 38 122 V90" />
+              </g>
+              <circle cx="110" cy="110" r="14" fill="#fafafa" />
+              <g fill="#d6f26b">
+                <rect x="102" y="48" width="16" height="16" />
+                <rect x="174" y="102" width="16" height="16" />
+                <rect x="102" y="156" width="16" height="16" />
+                <rect x="30" y="102" width="16" height="16" />
+              </g>
+              <g stroke="#55555c" stroke-width="1">
+                <path d="M38 84 A44 44 0 0 1 52 62" stroke-dasharray="2 4" />
+              </g>
+              <g font-family="Geist Mono" font-size="9" fill="#55555c" letter-spacing="1">
+                <text x="14" y="30">R 96 / R 72</text>
+                <text x="150" y="200">GAP 34°</text>
+              </g>
+            </svg>
+          </div>
+          <div class="notes">
+            <div class="note">
+              <b>核</b>
+              <span>one sentence</span>
+            </div>
+            <div class="note">
+              <b>轨道</b>
+              <span>four roles</span>
+            </div>
+            <div class="note">
+              <b>缺口</b>
+              <span>where it ships</span>
+            </div>
+            <div class="small">
+              <i></i>
+              <i></i>
+              <i></i>
+              <span class="mono" style="font-size: 8.5px">16 / 24 / 32</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 03 -->
+        <section class="panel">
+          <span class="tag">Application</span>
+          <span class="num">03</span>
+          <div class="browser">
+            <div class="bar">
+              <i></i><i></i><i></i>
+              <u>atoms.app</u>
+            </div>
+            <div class="shot">
+              <img src="./assets/app-home.png" alt="Atoms 首页" />
+            </div>
+          </div>
+        </section>
+
+        <!-- 04 -->
+        <section class="panel essence">
+          <span class="tag">Essence</span>
+          <span class="num">04</span>
+          <div class="rule"></div>
+          <div class="line"><em>一句话</em>，<br />一个应用。</div>
+          <div class="en">One sentence · one app</div>
+        </section>
+
+        <!-- 05 -->
+        <section class="panel">
+          <span class="tag">Colors</span>
+          <span class="num">05</span>
+          <div class="swatches">
+            <div class="sw" style="background: #0a0a0a">
+              <b>INK</b><span style="color: #8a8a90">#0A0A0A</span>
+            </div>
+            <div class="sw" style="background: #fafafa">
+              <b style="color: #8a8a90">PAPER</b><span style="color: #4d4d4d">#FAFAFA</span>
+            </div>
+            <div class="sw" style="background: #ffffff">
+              <b style="color: #8a8a90">WHITE</b><span style="color: #4d4d4d">#FFFFFF</span>
+            </div>
+            <div class="sw" style="background: #e4e4e7">
+              <b style="color: #8a8a90">HAIRLINE</b><span style="color: #4d4d4d">#E4E4E7</span>
+            </div>
+            <div class="sw" style="background: #3d3d42">
+              <b style="color: #8a8a90">GRAPHITE</b><span style="color: #8a8a90">#3D3D42</span>
+            </div>
+            <div class="sw accent" style="background: #d6f26b">
+              <b style="color: #6b7a2e">ACCENT</b><span>#D6F26B</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 06 -->
+        <section class="panel type">
+          <span class="tag">Type</span>
+          <span class="num">06</span>
+          <div class="aa">Aa</div>
+          <div class="pair">
+            <b>Geist</b>
+            <u>SEMIBOLD / TIGHT</u>
+          </div>
+          <div class="mono-sample">atoms → app · v1.0 · 200 OK</div>
+        </section>
+
+        <!-- 07 -->
+        <section class="panel physical">
+          <span class="tag">Print</span>
+          <span class="num">07</span>
+          <div class="card">
+            <svg class="mark" viewBox="0 0 100 100" fill="none">
+              <path
+                d="M38 14 H66 A20 20 0 0 1 86 34 V66 A20 20 0 0 1 66 86 H34 A20 20 0 0 1 14 66 V38"
+                stroke="currentColor"
+                stroke-width="6"
+                stroke-linecap="round"
+              />
+              <circle cx="50" cy="50" r="8.5" fill="currentColor" />
+              <rect x="46" y="10" width="8" height="8" fill="currentColor" />
+              <rect x="86" y="46" width="8" height="8" fill="currentColor" />
+              <rect x="46" y="86" width="8" height="8" fill="currentColor" />
+              <rect x="10" y="46" width="8" height="8" fill="currentColor" />
+            </svg>
+            <div class="rule"></div>
+            <div class="word">Atoms</div>
+            <div class="url">ATOMS.APP</div>
+          </div>
+        </section>
+
+        <!-- 08 -->
+        <section class="panel image">
+          <span class="num">08</span>
+          <img src="./assets/atmosphere.png" alt="品牌氛围" />
+          <span class="tag">Image direction</span>
+        </section>
+
+        <!-- 09 -->
+        <section class="panel detail">
+          <span class="tag">System</span>
+          <span class="num">09</span>
+          <div class="row">
+            <div class="appicon">
+              <svg viewBox="0 0 100 100" fill="none">
+                <path
+                  d="M38 14 H66 A20 20 0 0 1 86 34 V66 A20 20 0 0 1 66 86 H34 A20 20 0 0 1 14 66 V38"
+                  stroke="currentColor"
+                  stroke-width="7"
+                  stroke-linecap="round"
+                />
+                <circle cx="50" cy="50" r="10" fill="currentColor" />
+              </svg>
+            </div>
+            <div class="mini">
+              <i><b></b></i>
+              <i><b></b></i>
+              <i><b></b></i>
+              <i><b></b></i>
+            </div>
+          </div>
+          <div class="row">
+            <span class="chip on">Atomic</span>
+            <span class="chip">One file</span>
+            <span class="chip">Zero setup</span>
+          </div>
+          <div class="terminal">
+            <b>›</b><i>atoms "做个番茄钟"</i><span>→ app</span>
+          </div>
+        </section>
+      </div>
+
+      <div class="foot">
+        <span class="mono">Atoms · 一句话，一个应用</span>
+        <span class="mono">01 / 09</span>
+      </div>
+    </div>
+  </body>
+</html>

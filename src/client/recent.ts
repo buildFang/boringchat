@@ -1,4 +1,4 @@
-import type { StyleId } from "../shared/protocol";
+import { isStyleId, type StyleId } from "../shared/protocol";
 
 export interface RecentEntry {
   id: string;
@@ -17,7 +17,7 @@ function isEntry(value: unknown): value is RecentEntry {
     typeof item.id === "string" &&
     typeof item.title === "string" &&
     typeof item.at === "number" &&
-    (item.style === null || typeof item.style === "string")
+    (item.style === null || (typeof item.style === "string" && isStyleId(item.style)))
   );
 }
 

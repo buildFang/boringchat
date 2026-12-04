@@ -12,6 +12,7 @@ import { Lifecycle } from "agents/lifecycle";
 import {
   ROLE_IDS,
   isFontKey,
+  isStyleId,
   type ArtifactInfo,
   type Phase,
   type Snapshot,
@@ -27,6 +28,17 @@ import { decodeConversationId, decodeTaskId } from "../src/server/ids";
 import { projectDraft, projectLane, type RoleView } from "../src/server/project-view";
 
 const context = BACKGROUND_CONTEXT;
+
+
+/** 存储里的 style 可能是任何版本的 id,投影前统一过一遍,未知 id 按 null 出门,渲染层才不会崩。 */
+function asStyleId(value: unknown): StyleId | null {
+  return isStyleId(value) ? value : null;
+}
+
+/** 版本施工图同理:风格 id 未知的施工图整份不给,客户端退回当前快照。 */
+function asPlan(plan: Plan | undefined | null): Plan | null {
+  return plan !== undefined && plan !== null && isStyleId(plan.style) ? plan : null;
+}
 
 export interface ProjectEnv {
   AI?: Ai;
@@ -234,12 +246,12 @@ class AtomsProjectObject extends DurableObject<ProjectEnv> {
       prompt: meta?.prompt ?? "",
       seed: meta?.seed ?? false,
       owned,
-      style: design?.tokens ? design.style : (meta?.style ?? null),
+      style: asStyleId(design?.tokens ? design.style : (meta?.style ?? null)),
       phase: crew?.phase ?? "idle",
       round: crew?.round ?? 0,
       lanes,
       brief: brief !== undefined && brief.items.length > 0 ? brief : null,
-      design: design !== undefined && design.tokens !== "" ? design : null,
+      design: design !== undefined && design.tokens !== "" && isStyleId(design.style) ? design : null,
       review: crew?.review ?? null,
       artifact: info,
       failure: crew?.failure ?? null,
@@ -269,7 +281,7 @@ class AtomsProjectObject extends DurableObject<ProjectEnv> {
       title: meta?.title ?? "未命名",
       version: artifact?.version ?? 0,
       updatedAt: artifact?.updatedAt ?? meta?.createdAt ?? 0,
-      style: design?.tokens ? design.style : (meta?.style ?? null),
+      style: asStyleId(design?.tokens ? design.style : (meta?.style ?? null)),
     };
   }
 
@@ -279,10 +291,10 @@ class AtomsProjectObject extends DurableObject<ProjectEnv> {
     const artifact = await pi.snapshot(ArtifactDoc, ROOT_CONVERSATION_ID, context);
     if (artifact === undefined || artifact.version === 0) return null;
     if (version === 0 || version === artifact.version) {
-      return { version: artifact.version, plan: artifact.plan };
+      return { version: artifact.version, plan: asPlan(artifact.plan) };
     }
     const found = artifact.previous.find((item) => item.version === version);
-    return found === undefined ? null : { version: found.version, plan: found.plan };
+    return found === undefined ? null : { version: found.version, plan: asPlan(found.plan) };
   }
 
   async image(imageId: string): Promise<{ mimeType: string; data: string } | null> {
@@ -350,7 +362,7 @@ class AtomsProjectObject extends DurableObject<ProjectEnv> {
       return {
         prompt: group.meta.prompt,
         title: typeof group.meta.title === "string" ? group.meta.title : "未命名",
-        style: typeof group.meta.style === "string" ? (group.meta.style as InitInput["style"]) : null,
+        style: asStyleId(group.meta.style),
         seed: group.meta.seed === true,
       };
     }
