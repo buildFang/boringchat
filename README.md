@@ -81,6 +81,7 @@ pnpm exec void deploy --platform cloudflare
 - [docs/generation.md](docs/generation.md) — 公共约束、六个风格方向、角色提示词、工具判据
 - [docs/protocol.md](docs/protocol.md) — 路由、SSE、类型、存储、模型配置
 - [docs/verify.md](docs/verify.md) — 检查命令与冒烟步骤
+- [NOTES.md](NOTES.md) — 实现思路与关键取舍、完成程度、扩展计划
 
 ## 当前状态
 
