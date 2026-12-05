@@ -1,6 +1,6 @@
 # 项目指令
 
-Atoms：一句话生成一个自包含网页应用。Void + React 19 + Cloudflare Workers，Agent 层是 `agents` 的 `PiHarness` 跑在 Durable Object 的 SQLite 上。
+boringchat（仓库与内部代号 atoms，对标 atoms.dev）：一句话生成一个自包含网页应用。Void + React 19 + Cloudflare Workers，Agent 层是 `agents` 的 `PiHarness` 跑在 Durable Object 的 SQLite 上。
 
 ## 先读文档
 
