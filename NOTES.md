@@ -1,4 +1,4 @@
-# 笔试说明
+# 实现说明
 
 一句话生成一个自包含网页应用：四个 agent 角色分工（制作人写需求、视觉总监定风格、前端工程师写代码、评审员逐条验收），产物是单文件 HTML，右侧 iframe 当场能跑。在线地址 <https://boringchat.io>，源码 <https://github.com/buildFang/boringchat>。
 

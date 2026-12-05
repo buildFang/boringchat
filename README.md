@@ -1,6 +1,10 @@
-# Atoms
+# boringchat
 
-输入一句话，四个 agent 角色分工写出一个自包含的网页应用，右侧 iframe 里当场能点。
+一句话生成一个能运行的自包含网页应用：四个 agent 角色分工（写需求、定风格、写代码、验收），产物是单文件 HTML，右侧 iframe 当场能点。
+
+在线版：<https://boringchat.io> · 源码：<https://github.com/buildFang/boringchat> · 实现说明见 [NOTES.md](NOTES.md)
+
+这是对标 atoms.dev 一类「智能体生成应用」能力的自研实现，不是 Atoms 的克隆。
 
 整条流水线跑在一个 Cloudflare Durable Object 的 SQLite 上。对象被驱逐、开发服务器重启、模型请求断线，都不丢工作。
 
@@ -16,7 +20,7 @@ pnpm dev
 
 打开终端打印的地址（通常是 `http://localhost:5173`）。首页画廊里有三个手写示例，不依赖模型，立刻能玩。
 
-没有模型凭证时，Atoms 进入**离线演示模式**：用 pi-ai 自带的 faux provider 脚本化扮演四个角色。会话、工具、校验、Durable Object 存储走的都是真实路径，只有模型这一段是脚本，产物从内置的四种应用模板按选定风格渲染。首页会明确标出这个模式。
+没有模型凭证时，boringchat 进入**离线演示模式**：用 pi-ai 自带的 faux provider 脚本化扮演四个角色。会话、工具、校验、Durable Object 存储走的都是真实路径，只有模型这一段是脚本，产物从内置的四种应用模板按选定风格渲染。首页会明确标出这个模式。
 
 ## 接真实模型
 
@@ -88,6 +92,7 @@ pnpm exec void deploy --platform cloudflare
 已验证：
 
 - `pnpm test` 46 项全过，`pnpm typecheck`、`pnpm lint`、`pnpm build` 全绿，零 warning。
+- **线上部署已上线**：<https://boringchat.io>，模型 `deepseek-flash`。线上实测一句话到产物全流程约 3 分钟；工程师写出 v1 注入字体后 111.5 KB 超过 96 KB 校验上限，工具读回真实大小后自我修正重写出 v2，评审逐条判定通过；番茄钟走秒、暂停正常，追问落地「今日完成」计数，刷新后泳道历史与版本完整。
 - **真实模型端到端跑通。** 端点 `https://open.bigmodel.cn/api/anthropic`，模型 `glm-5.3-flash`，走 `anthropic-messages`。输入「做个番茄钟，专注 25 分钟休息 5 分钟，到点提醒我」并指定瑞士工业风格：制作人写出 8 条需求，视觉总监给出 Archivo Black + JetBrains Mono 与完整色值，工程师写出 93.7 KB 单文件应用，评审员逐条判定后 pass。浏览器实测点开始秒数从 25:00 走到 24:57，点暂停停住，零外部请求。
 - 离线演示模式下，四个角色依次调用 `write_brief`、`write_design`、`write_app`、`write_review`，产物落进 Durable Object，评审给 pass。
 - 四种应用 × 六种风格共 24 组产物全部通过 `validateApp`，注入字体后仍在上限内。
@@ -96,9 +101,8 @@ pnpm exec void deploy --platform cloudflare
 
 已知限制：
 
-- **一次生成约 9 分钟**，几乎全花在工程师的思考上。`glm-5.3-flash` 始终思考，且这个端点不遵守 `thinking.budget_tokens`（实测给 2048 预算仍思考 16000 字以上）。已经把输出上限提到 65536 让它写得完，并在工程师提示词里要求少空想。同一端点上 `glm-4.7` 与 `glm-4.6` 也可用，换模型是缩短等待最直接的办法。泳道里能看到实时思考，等待不是黑箱。
-- 线上 Cloudflare 部署未做，需要 `void cloudflare login` 的浏览器授权。
-- 驱逐恢复未验证。本地 workerd 不驱逐对象，这条只有线上才算数。
+- **生成速度取决于模型。** 线上 `deepseek-flash` 实测约 3 分钟；`glm-5.3-flash` 约为 9 分钟，几乎全花在工程师的思考上，且该端点不遵守 `thinking.budget_tokens`（实测给 2048 预算仍思考 16000 字以上），已把输出上限提到 65536 并在工程师提示词里要求少空想。泳道里能看到实时思考，等待不是黑箱。
+- 驱逐恢复未在线上实测。本地 workerd 不驱逐对象，这条只有长时间线上运行才算数。
 
 ## 能做什么
 
