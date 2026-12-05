@@ -18,7 +18,6 @@ import type { Draft, Plan, StyleId, UploadInput } from "../shared/protocol";
 import { abortRun, getPlan, previewUrl, sendMessage } from "./api";
 import type { Theme } from "../theme";
 import { useSession } from "./use-session";
-import { rememberVisit } from "./recent";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -93,13 +92,6 @@ export function Workbench({ projectId, navigate, theme, onToggleTheme }: Props) 
         ?.messages.filter((message) => message.kind === "user").length ?? 0,
     [snapshot?.lanes],
   );
-
-  const visitedTitle = snapshot?.title ?? null;
-  const visitedStyle = snapshot?.style ?? null;
-  useEffect(() => {
-    if (visitedTitle === null) return;
-    rememberVisit({ id: projectId, title: visitedTitle, style: visitedStyle });
-  }, [projectId, visitedTitle, visitedStyle]);
 
   useEffect(() => {
     if (follow && latest > 0) setVersion(latest);
@@ -272,7 +264,7 @@ export function Workbench({ projectId, navigate, theme, onToggleTheme }: Props) 
             className="flex shrink-0 items-center gap-1.5 text-[13px] text-muted transition-colors duration-300 hover:text-ink"
           >
             <ArrowLeft size={14} strokeWidth={1.6} />
-            Atoms
+            boringchat
           </button>
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-[14px] font-semibold leading-tight tracking-[-0.01em] text-ink">{title}</h1>

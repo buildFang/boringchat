@@ -9,9 +9,9 @@ function initial(): Theme {
     const saved = localStorage.getItem(KEY);
     if (saved === "light" || saved === "dark") return saved;
   } catch {
-    // 隐私模式下读不到就用默认亮色。
+    // 隐私模式下读不到就用默认暗色。
   }
-  return "light";
+  return "dark";
 }
 
 function apply(theme: Theme) {
@@ -19,7 +19,7 @@ function apply(theme: Theme) {
   document.documentElement.style.colorScheme = theme;
 }
 
-/** 全局主题，默认亮色，记在 localStorage。 */
+/** 全局主题，默认暗色（Linear 暗色画布），记在 localStorage。 */
 export function useTheme() {
   const [theme, setTheme] = useState<Theme>(initial);
 

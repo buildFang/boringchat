@@ -1,7 +1,24 @@
 {
   "version": 1,
-  "source": {},
+  "source": {
+    "name": "atoms-demo",
+    "routes": [
+      {
+        "pattern": "boringchat.io",
+        "custom_domain": true
+      }
+    ],
+    "workers_dev": true,
+    "preview_urls": true
+  },
   "resolved": {
+    "name": "atoms-demo",
+    "routes": [
+      {
+        "pattern": "boringchat.io",
+        "custom_domain": true
+      }
+    ],
     "durable_objects": {
       "bindings": [
         {
@@ -17,7 +34,18 @@
           "AtomsProjectDurableObject"
         ]
       }
-    ]
+    ],
+    "account_id": "70f5f558dba11fae87bc6d8e83782c7c",
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "atoms-demo-db",
+        "database_id": "d7eba967-2b02-44d5-bb2d-04735397157b",
+        "migrations_dir": "./db/migrations"
+      }
+    ],
+    "workers_dev": true,
+    "preview_urls": true
   },
-  "text": "{\n  \"durable_objects\": {\n    \"bindings\": [\n      {\n        \"name\": \"ATOMS_PROJECT\",\n        \"class_name\": \"AtomsProjectDurableObject\"\n      }\n    ]\n  },\n  \"migrations\": [\n    {\n      \"tag\": \"void-durable-atoms-project-v1\",\n      \"new_sqlite_classes\": [\n        \"AtomsProjectDurableObject\"\n      ]\n    }\n  ]\n}\n"
+  "text": "{\n  \"name\": \"atoms-demo\",\n  \"routes\": [\n    {\n      \"pattern\": \"boringchat.io\",\n      \"custom_domain\": true\n    }\n  ],\n  \"durable_objects\": {\n    \"bindings\": [\n      {\n        \"name\": \"ATOMS_PROJECT\",\n        \"class_name\": \"AtomsProjectDurableObject\"\n      }\n    ]\n  },\n  \"migrations\": [\n    {\n      \"tag\": \"void-durable-atoms-project-v1\",\n      \"new_sqlite_classes\": [\n        \"AtomsProjectDurableObject\"\n      ]\n    }\n  ],\n  \"account_id\": \"70f5f558dba11fae87bc6d8e83782c7c\",\n  \"d1_databases\": [\n    {\n      \"binding\": \"DB\",\n      \"database_name\": \"atoms-demo-db\",\n      \"database_id\": \"d7eba967-2b02-44d5-bb2d-04735397157b\",\n      \"migrations_dir\": \"./db/migrations\"\n    }\n  ],\n  \"workers_dev\": true,\n  \"preview_urls\": true\n}\n"
 }

@@ -63,7 +63,7 @@ export async function readUrl(raw: string): Promise<UrlRead> {
       redirect: "follow",
       signal: AbortSignal.timeout(TIMEOUT_MS),
       headers: {
-        "User-Agent": "Atoms-Reader/1.0",
+        "User-Agent": "boringchat-Reader/1.0",
         Accept: "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5",
       },
     });

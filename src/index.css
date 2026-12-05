@@ -4,47 +4,49 @@
 /* 暗色跟着 html.theme-dark 走，不是系统偏好。全局开关只改这个类名。 */
 @custom-variant dark (&:where(.theme-dark, .theme-dark *));
 
-/* v0 设计令牌。近单色画布，发丝线分层，没有强调色。
-   来源：awesome-design-md 的 v0/DESIGN.md。暗色是按同一套语义推导出来的孪生版本，
-   因为全局要支持亮暗切换，而 v0 原稿只定义了亮色。 */
+/* Linear 设计令牌。近纯黑画布（#010102，带一丝蓝调），四级表面阶梯 + 发丝线分层，
+   唯一彩色是薰衣草蓝 #5e6ad2，只出现在品牌标记、主 CTA 与焦点环上。
+   来源：awesome-design-md 的 linear.app/DESIGN.md。Linear 只发布暗色，
+   亮色是按文档里 inverse 阶梯（#ffffff / #f5f6f6 / #f6f7f7）推导的孪生版本。 */
 @theme {
-  --color-canvas: #fafafa;
-  --color-surface: #ffffff;
-  --color-raised: #f2f2f2;
-  --color-hairline: #ebebeb;
-  --color-hairline-strong: #e4e4e7;
+  --color-canvas: #ffffff;
+  --color-surface: #f5f6f6;
+  --color-raised: #f6f7f7;
+  --color-hairline: #e3e4e8;
+  --color-hairline-strong: #cdcdd2;
   --color-input-border: #c9c9c9;
-  --color-ink: #171717;
-  --color-muted: #4d4d4d;
-  --color-core: #cbe94f;
-  --color-core-ink: #556b16;
-  --color-core-rgb: 203 233 79;
-  --color-signal: #2f6f4f;
+  --color-ink: #000000;
+  --color-muted: #62666d;
+  --color-core: #5e6ad2;
+  --color-core-hover: #828fff;
+  --color-core-ink: #5e6ad2;
+  --color-core-rgb: 94 106 210;
+  --color-signal: #27a644;
   --color-alert: #b42318;
-  --color-chrome: #e4e4e7;
+  --color-chrome: #d4d5d9;
 
   --font-display: "Geist Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   --font-sans: "Geist Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   --font-mono: "Geist Mono", "PingFang SC", "Hiragino Sans GB", monospace;
 
   /* shadcn / AI Elements 用的语义色，亮色版 */
-  --color-background: #fafafa;
-  --color-foreground: #171717;
-  --color-card: #ffffff;
-  --color-card-foreground: #171717;
+  --color-background: #ffffff;
+  --color-foreground: #000000;
+  --color-card: #f5f6f6;
+  --color-card-foreground: #000000;
   --color-popover: #ffffff;
-  --color-popover-foreground: #171717;
-  --color-primary: #171717;
+  --color-popover-foreground: #000000;
+  --color-primary: #5e6ad2;
   --color-primary-foreground: #ffffff;
-  --color-secondary: #f2f2f2;
-  --color-secondary-foreground: #171717;
-  --color-muted-foreground: #4d4d4d;
-  --color-accent: #f2f2f2;
-  --color-accent-foreground: #171717;
+  --color-secondary: #f5f6f6;
+  --color-secondary-foreground: #000000;
+  --color-muted-foreground: #62666d;
+  --color-accent: #f5f6f6;
+  --color-accent-foreground: #000000;
   --color-destructive: #b42318;
-  --color-border: #ebebeb;
+  --color-border: #e3e4e8;
   --color-input: #c9c9c9;
-  --color-ring: #171717;
+  --color-ring: #5e6ad2;
 
   /* v0 圆角刻度：0 / 2 / 4 / 6 / 8 / 12 / 16 / 全圆。
      卡片统一 16，输入框 12，交互件全圆。 */
@@ -83,11 +85,12 @@
     line-height: 1.6;
   }
   ::selection {
-    background: var(--color-ink);
-    color: var(--color-surface);
+    background: var(--color-core);
+    color: #ffffff;
   }
+  /* Linear 的焦点环：薰衣草蓝描边，不是墨色反色。 */
   :focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid color-mix(in srgb, var(--color-core) 60%, transparent);
     outline-offset: 2px;
   }
   ::-webkit-scrollbar {
@@ -104,7 +107,7 @@
 }
 
 @layer components {
-  /* v0 卡片：白面 + 1px 发丝线，没有投影。层级靠线，不靠浮起来。 */
+  /* Linear 卡片：surface 面 + 1px 发丝线，没有投影。层级靠表面阶梯，不靠浮起来。 */
   .bezel {
     background: var(--color-surface);
     border: 1px solid var(--color-hairline);
@@ -117,25 +120,30 @@
     border-radius: 0;
     box-shadow: none;
   }
-  /* v0 输入区：白面 + 输入框灰边 + 12px 圆角。 */
+  /* Linear 提升面的顶缘高光：暗色下给面板一道极淡的白边，"像素渲染"的质感。 */
+  .edge-highlight {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  }
+  /* Linear 输入区：surface 面 + 输入框灰边 + 8px 圆角（rounded.md）。 */
   .prompt-box {
     background: var(--color-surface);
     border: 1px solid var(--color-input-border);
-    border-radius: 12px;
+    border-radius: 8px;
     transition:
       border-color 240ms var(--ease-out-soft),
       box-shadow 240ms var(--ease-out-soft);
   }
-  /* 聚焦环：跟着焦点走，不跟高度走。不是投影。 */
+  /* 聚焦环：2px 薰衣草蓝（primary-focus），跟焦点走，不跟高度走。 */
   .prompt-box:focus-within {
-    border-color: color-mix(in srgb, var(--color-ink) 34%, var(--color-input-border));
-    box-shadow: 0 0 0 3px rgb(var(--color-core-rgb) / 0.22);
+    border-color: color-mix(in srgb, var(--color-core) 55%, var(--color-input-border));
+    box-shadow: 0 0 0 3px rgb(var(--color-core-rgb) / 0.28);
   }
+  /* Linear eyebrow：13px / 500，正字距 +0.4px，跟负字距的巨标题形成对照。 */
   .eyebrow {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.4px;
     color: var(--color-muted);
   }
   /* 跳到内容：键盘用户第一个可聚焦的东西，视觉上藏起来。 */
@@ -156,95 +164,6 @@
   }
 }
 
-/* 颗粒层：一层固定噪点压在整个页面上，纯平矢量看着发死。
-   亮色用 multiply 压暗，暗色用 screen 提亮。鼠标事件穿透。 */
-.grain {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
-  background-repeat: repeat;
-  opacity: 0.028;
-  mix-blend-mode: multiply;
-}
-
-.theme-dark .grain {
-  opacity: 0.05;
-  mix-blend-mode: screen;
-}
-
-/* 核心光晕：hero 右上角一枚核色辉光，替品牌原子图占住右边的空场。 */
-.core-glow {
-  position: absolute;
-  border-radius: 999px;
-  background: radial-gradient(
-    closest-side,
-    rgb(var(--color-core-rgb) / 0.5),
-    rgb(var(--color-core-rgb) / 0.12) 55%,
-    transparent 72%
-  );
-  filter: blur(28px);
-  animation: core-breathe 7s var(--ease-mass) infinite;
-}
-
-/* 过程段：四段高度色带（brand/palette-study.png 的 01–04 号）。
-   色带是内容不是主题件，两种主题下不变；段内文字颜色跟着底的明度走，
-   也固定写死。墨字三段，白字一段。 */
-.sky-sunrise {
-  --climb-ink: #17171a;
-  --climb-soft: rgb(23 23 26 / 0.74);
-  --climb-num: #556b16;
-  background: linear-gradient(180deg, #fee2ce 0%, #fdd2c7 33%, #fca3a4 67%, #e78da5 100%);
-}
-.sky-cloud {
-  --climb-ink: #17171a;
-  --climb-soft: rgb(23 23 26 / 0.74);
-  --climb-num: #556b16;
-  background: linear-gradient(180deg, #b7e3fb 0%, #abe0fd 33%, #b7cafa 67%, #e4c3ea 100%);
-}
-.sky-cruising {
-  --climb-ink: #17171a;
-  --climb-soft: rgb(23 23 26 / 0.74);
-  --climb-num: #556b16;
-  background: linear-gradient(180deg, #64c5fc 0%, #59befd 33%, #4b9ef4 67%, #3a86eb 100%);
-}
-.sky-strato {
-  --climb-ink: #ffffff;
-  --climb-soft: rgb(255 255 255 / 0.8);
-  --climb-num: #d6f26b;
-  background: linear-gradient(180deg, #6f96f0 0%, #628dec 33%, #626ace 67%, #4854b7 100%);
-}
-.climb-ink {
-  color: var(--climb-ink);
-}
-.climb-soft {
-  color: var(--climb-soft);
-}
-.climb-num {
-  color: var(--climb-num);
-}
-
-/* hero 背景的极淡网格：从上往下淡出，不喧宾夺主。 */
-.core-grid {
-  background-image:
-    linear-gradient(to right, color-mix(in srgb, var(--color-ink) 6%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--color-ink) 6%, transparent) 1px, transparent 1px);
-  background-size: 72px 72px;
-  -webkit-mask-image: radial-gradient(ellipse 90% 70% at 60% 0%, #000 10%, transparent 72%);
-  mask-image: radial-gradient(ellipse 90% 70% at 60% 0%, #000 10%, transparent 72%);
-}
-
-@keyframes core-breathe {
-  0%,
-  100% {
-    opacity: 0.5;
-  }
-  50% {
-    opacity: 0.85;
-  }
-}
-
 @keyframes flash {
   0%, 35% { box-shadow: 0 0 0 2px var(--color-ink); }
   100% { box-shadow: 0 0 0 0 transparent; }
@@ -260,39 +179,41 @@
   60%, 100% { transform: translateX(100%); }
 }
 
-/* 暗色孪生：同样的语义，亮度翻过来。画布近黑，面仍是白变灰。 */
+/* Linear 孪生亮色：文档只定义了暗色，亮色按 inverse 阶梯推导。
+   画布 #010102 → #ffffff，面 #0f1011 → #f5f6f6，薰衣草蓝不变。 */
 .theme-dark {
-  --color-canvas: #0a0a0a;
-  --color-surface: #111113;
-  --color-raised: #1a1a1d;
-  --color-hairline: #262628;
-  --color-hairline-strong: #333336;
-  --color-input-border: #3d3d42;
-  --color-ink: #ededea;
-  --color-muted: #a1a1a6;
-  --color-core: #d6f26b;
-  --color-core-ink: #d6f26b;
-  --color-core-rgb: 214 242 107;
-  --color-signal: #6ee7a8;
+  --color-canvas: #010102;
+  --color-surface: #0f1011;
+  --color-raised: #141516;
+  --color-hairline: #23252a;
+  --color-hairline-strong: #34343a;
+  --color-input-border: #3e3e44;
+  --color-ink: #f7f8f8;
+  --color-muted: #8a8f98;
+  --color-core: #5e6ad2;
+  --color-core-hover: #828fff;
+  --color-core-ink: #828fff;
+  --color-core-rgb: 94 106 210;
+  --color-signal: #27a644;
   --color-alert: #f08a80;
-  --color-chrome: #2c2c30;
-  --color-background: #0a0a0a;
-  --color-foreground: #ededea;
-  --color-card: #111113;
-  --color-card-foreground: #ededea;
-  --color-popover: #111113;
-  --color-popover-foreground: #ededea;
-  --color-primary: #ededea;
-  --color-primary-foreground: #0a0a0a;
-  --color-secondary: #1a1a1d;
-  --color-secondary-foreground: #ededea;
-  --color-muted-foreground: #a1a1a6;
-  --color-accent: #1a1a1d;
-  --color-accent-foreground: #ededea;
+  --color-chrome: #34343a;
+  --color-background: #010102;
+  --color-foreground: #f7f8f8;
+  --color-card: #0f1011;
+  --color-card-foreground: #f7f8f8;
+  --color-popover: #141516;
+  --color-popover-foreground: #f7f8f8;
+  --color-primary: #5e6ad2;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #141516;
+  --color-secondary-foreground: #f7f8f8;
+  --color-muted-foreground: #8a8f98;
+  --color-accent: #141516;
+  --color-accent-foreground: #f7f8f8;
   --color-destructive: #f08a80;
-  --color-border: #262628;
-  --color-input: #3d3d42;
-  --color-ring: #ededea;
+  --color-border: #23252a;
+  --color-input: #3e3e44;
+  --color-ring: #828fff;
   color-scheme: dark;
 }
 

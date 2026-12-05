@@ -53,11 +53,11 @@ function compatProvider(baseUrl: string, apiKey: string, modelId: string, api: W
 
   return createProvider({
     id: COMPAT_PROVIDER_ID,
-    name: "Atoms 兼容端点",
+    name: "boringchat 兼容端点",
     baseUrl,
     auth: {
       apiKey: {
-        name: "Atoms 兼容端点 API key",
+        name: "boringchat 兼容端点 API key",
         resolve: async () => ({ auth: { apiKey }, source: "ATOMS_MODEL_API_KEY" }),
       },
     },

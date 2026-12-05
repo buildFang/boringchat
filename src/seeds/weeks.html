@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>四千周 · Life in Weeks</title>
+<style>
+:root{
+  --paper:#FDFBF7; --ink:#2F3437; --muted:#787774; --green:#346538; --line:rgba(0,0,0,.09);
+  --serif:"Instrument Serif","PingFang SC","Hiragino Sans GB","Microsoft YaHei",serif;
+  --sans:"DM Sans","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --mono:"JetBrains Mono","PingFang SC","Hiragino Sans GB","Microsoft YaHei",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100dvh}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.65;-webkit-font-smoothing:antialiased}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:60;opacity:.03;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E")}
+.sheet{max-width:1020px;margin:0 auto;padding:44px 24px 72px}
+.kicker{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--serif);font-weight:400;font-size:clamp(3.4rem,9vw,7rem);line-height:.98;letter-spacing:-.03em;margin-top:20px}
+h1 em{font-style:italic;color:var(--green)}
+.lede{max-width:58ch;margin-top:24px}
+.lede b{font-weight:600}
+.controls{display:flex;flex-wrap:wrap;gap:14px 18px;align-items:center;margin-top:34px;padding-top:22px;border-top:1px solid var(--line)}
+.controls label{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+input[type=date]{font-family:var(--sans);font-size:15px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:3px;padding:10px 14px}
+input[type=date]:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.views{display:flex;gap:0;border:1px solid var(--line);border-radius:3px;overflow:hidden}
+.views button{font-family:var(--mono);font-size:12px;letter-spacing:.08em;background:transparent;color:var(--ink);border:0;border-left:1px solid var(--line);padding:10px 16px;cursor:pointer;transition:background .2s cubic-bezier(.16,1,.3,1),color .2s}
+.views button:first-child{border-left:0}
+.views button:hover{background:rgba(52,101,56,.08)}
+.views button:focus-visible{outline:3px solid var(--green);outline-offset:-3px}
+.views button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.readout{font-family:var(--mono);font-size:12px;color:var(--muted);letter-spacing:.02em;min-height:1.6em;margin-top:14px}
+.readout b{color:var(--ink);font-weight:400}
+.wall{margin-top:26px}
+.grid{display:grid;grid-template-columns:repeat(52,1fr);gap:2px}
+.grid div{height:var(--cellh);border-radius:1px;background:rgba(47,52,55,.08);cursor:pointer;transition:background .12s}
+.grid div:hover{background:var(--muted)}
+.grid div.lived{background:var(--ink)}
+.grid div.lived:hover{background:#1d2124}
+.grid div.now{background:var(--green);animation:pulse 1.6s ease-in-out infinite}
+.grid div .w{display:none}
+.grid.tall div .w{display:block;font-family:var(--mono);font-size:10px;color:var(--paper);line-height:var(--cellh);text-align:center;pointer-events:none}
+@keyframes pulse{50%{opacity:.35}}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1px;background:var(--line);margin-top:34px;border:1px solid var(--line)}
+.stats>div{background:var(--paper);padding:18px 20px 16px}
+.stats dt{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.stats dd{font-family:var(--serif);font-size:clamp(1.7rem,3.4vw,2.4rem);line-height:1.1;margin-top:6px;font-variant-numeric:tabular-nums}
+.stats dd i{font-style:normal;font-family:var(--mono);font-size:12px;color:var(--muted);margin-left:6px}
+.note{font-family:var(--mono);font-size:12px;color:var(--muted);line-height:1.8;letter-spacing:.02em;margin-top:34px}
+.note b{color:var(--green);font-weight:400}
+footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:768px){.sheet{padding:32px 16px 56px}.lede{font-size:16px}.stats>div{padding:14px 16px 12px}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<main class="sheet">
+  <p class="kicker">Life in Weeks · 按 80 岁、一年 52 周画</p>
+  <h1>四千<em>周</em>。</h1>
+  <p class="lede">一生约 <b class="num">4160</b> 个星期，一格一周。深色是走完的，绿的那格是正在进行，浅色还在后面。输一个生辰，这面墙就重新画一遍。</p>
+
+  <div class="controls">
+    <label for="birth">生辰</label>
+    <input id="birth" type="date" min="1900-01-01" value="1990-01-01">
+    <div class="views" role="group" aria-label="视角">
+      <button type="button" data-lens="year" aria-pressed="false">今年</button>
+      <button type="button" data-lens="decade" aria-pressed="false">十年</button>
+      <button type="button" data-lens="life" aria-pressed="true">一生</button>
+    </div>
+  </div>
+  <p class="readout" id="readout" aria-live="polite">点任意一格，看它是哪一周。</p>
+  <p class="readout visually-hidden" id="err" aria-live="assertive"></p>
+
+  <section class="wall" aria-label="人生星期格">
+    <div class="grid" id="grid" style="--cellh:9px"></div>
+  </section>
+
+  <dl class="stats">
+    <div><dt>走到第几格</dt><dd id="stWeek">—</dd></div>
+    <div><dt>走完比例</dt><dd id="stPct">—</dd></div>
+    <div><dt>还剩多少格</dt><dd id="stLeft">—</dd></div>
+    <div><dt>换算年龄</dt><dd id="stAge">—</dd></div>
+  </dl>
+
+  <p class="note">默认画的是 <b>1990-01-01</b>，输入你的生辰就换成你的墙。生辰只记在这一页的地址栏里，刷新不丢，换个浏览器打开就是白纸。按 80 岁封顶，活得比这久，墙外的那部分画不下。</p>
+
+  <footer>
+    <span>52 × 80 · FOUR THOUSAND WEEKS</span>
+    <span>一格一周 · 点击查周</span>
+    <span>STATE IN URL HASH</span>
+  </footer>
+</main>
+<script>
+(function(){
+  var WEEK=604800000, TOTAL=4160;
+  var el=function(i){return document.getElementById(i)};
+  var grid=el("grid"), readout=el("readout");
+  var LENS={
+    life:{cols:52,cell:"9px",tall:false},
+    decade:{cols:52,cell:"22px",tall:false},
+    year:{cols:13,cell:"52px",tall:true}
+  };
+  var state={lens:"life"};
+  try{
+    var saved=JSON.parse(decodeURIComponent(location.hash.slice(1)||"{}"));
+    if(saved&&typeof saved.b==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(saved.b))el("birth").value=saved.b;
+    if(saved&&typeof saved.v==="string"&&LENS[saved.v])state.lens=saved.v;
+  }catch(e){}
+
+  function birth(){
+    var p=el("birth").value.split("-").map(Number);
+    if(p.length!==3||p.some(isNaN))return null;
+    return new Date(p[0],p[1]-1,p[2]);
+  }
+  function pad(n){return String(n).padStart(2,"0")}
+  function fmt(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+
+  function spans(){
+    var b=birth(); if(b===null)return null;
+    var now=new Date(), list=[];
+    if(state.lens==="year"){
+      var y=now.getFullYear();
+      for(var k=0;k<52;k++){
+        var s=new Date(y,0,1+7*k);
+        list.push({idx:-1,wn:k+1,s:s,e:new Date(s.getTime()+WEEK)});
+      }
+    }else{
+      var lived=Math.floor((now-b)/WEEK);
+      var from=state.lens==="life"?0:Math.max(0,Math.min(lived-260,TOTAL-520));
+      var to=state.lens==="life"?TOTAL:Math.min(TOTAL,from+520);
+      for(var i=from;i<to;i++){
+        var ws=new Date(b.getTime()+i*WEEK);
+        list.push({idx:i,s:ws,e:new Date(ws.getTime()+WEEK)});
+      }
+    }
+    return list;
+  }
+
+  function paint(){
+    var b=birth();
+    if(b===null||isNaN(b.getTime())){
+      grid.innerHTML="";readout.textContent="这个日期读不出来。检查年份是不是四位，改完立刻重画。";
+      ["stWeek","stPct","stLeft","stAge"].forEach(function(id){el(id).textContent="—"});
+      return;
+    }
+    var now=new Date();
+    if(b>now){
+      grid.innerHTML="";readout.textContent="生辰在未来，格子画不出来。把年份改到今天或更早，墙会立刻重画。";
+      ["stWeek","stPct","stLeft","stAge"].forEach(function(id){el(id).textContent="—"});
+      return;
+    }
+    var lived=Math.floor((now-b)/WEEK), list=spans(), cfg=LENS[state.lens];
+    grid.innerHTML="";
+    grid.style.gridTemplateColumns="repeat("+cfg.cols+",1fr)";
+    grid.style.setProperty("--cellh",cfg.cell);
+    grid.classList.toggle("tall",cfg.tall);
+    var frag=document.createDocumentFragment();
+    list.forEach(function(item){
+      var c=document.createElement("div");
+      var st=item.e<=now?"lived":(item.s<=now&&now<item.e?"now":"future");
+      c.className=st;
+      var label=item.idx===-1
+        ?fmt(item.s).slice(0,4)+" 年第 "+item.wn+" 周 · "+fmt(item.s)+" 起"
+        :"第 "+(item.idx+1)+" 格 · "+fmt(item.s)+" 那一周";
+      c.dataset.label=label;c.dataset.st=st;
+      if(cfg.tall){var w=document.createElement("span");w.className="w";w.textContent=item.wn;c.appendChild(w)}
+      frag.appendChild(c);
+    });
+    grid.appendChild(frag);
+    var clamped=Math.min(lived,TOTAL);
+    el("stWeek").textContent=(clamped+1)+" 格";
+    el("stPct").textContent=(clamped/TOTAL*100).toFixed(1)+" %";
+    el("stLeft").textContent=Math.max(0,TOTAL-clamped-1)+" 格";
+    el("stAge").textContent=Math.floor(clamped/52)+" 岁 "+(clamped%52)+" 周";
+    grid.setAttribute("aria-label","一生 4160 格星期，已走完 "+clamped+" 格，当前第 "+(clamped+1)+" 格");
+    readout.textContent="点任意一格，看它是哪一周。"+(lived>=TOTAL?" 已经画到墙外了，按 80 岁封顶。":"");
+  }
+
+  grid.addEventListener("click",function(ev){
+    var t=ev.target;
+    if(!t.dataset||!t.dataset.label)return;
+    var what=t.dataset.st==="now"?"就是这一周":(t.dataset.st==="lived"?"已走完":"还没到");
+    readout.innerHTML="";
+    var b=document.createElement("b");b.textContent=t.dataset.label;
+    readout.appendChild(b);readout.appendChild(document.createTextNode(" · "+what));
+  });
+
+  el("birth").addEventListener("change",function(){
+    try{location.hash=encodeURIComponent(JSON.stringify({b:el("birth").value,v:state.lens}))}catch(e){}
+    paint();
+  });
+
+  var buttons=document.querySelectorAll(".views button");
+  buttons.forEach(function(btn){
+    btn.addEventListener("click",function(){
+      state.lens=btn.dataset.lens;
+      buttons.forEach(function(o){o.setAttribute("aria-pressed",String(o===btn))});
+      try{location.hash=encodeURIComponent(JSON.stringify({b:el("birth").value,v:state.lens}))}catch(e){}
+      paint();
+    });
+  });
+  buttons.forEach(function(o){o.setAttribute("aria-pressed",String(o.dataset.lens===state.lens))});
+  paint();
+})();
+</script>
+</body>
+</html>

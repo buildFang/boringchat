@@ -167,10 +167,10 @@ export function Composer({
       type="submit"
       disabled={!ready}
       className={cn(
-        "group flex items-center gap-2.5 rounded-full bg-ink text-[14px] font-medium text-canvas",
+        "group flex items-center gap-2.5 rounded-lg bg-core text-[14px] font-medium text-white",
         compact ? "h-8 pl-4" : "h-10 pl-5",
         stacked && "ml-auto",
-        "transition-opacity duration-300 active:scale-[0.98]",
+        "transition-colors duration-300 hover:bg-core-hover active:scale-[0.98]",
         "disabled:cursor-not-allowed disabled:bg-raised disabled:text-muted",
       )}
     >
@@ -178,7 +178,7 @@ export function Composer({
       <span
         aria-hidden="true"
         className={cn(
-          "flex items-center justify-center rounded-full bg-canvas/12 transition-transform duration-300 group-hover:translate-x-0.5",
+          "flex items-center justify-center rounded-full bg-white/16 transition-transform duration-300 group-hover:translate-x-0.5",
           compact ? "h-6 w-6" : "h-7 w-7",
         )}
       >

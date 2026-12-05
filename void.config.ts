@@ -9,4 +9,10 @@ export default defineConfig({
     appType: "void",
     bindings: { db: true, ai: true },
   },
+  cloudflare: {
+    name: "atoms-demo",
+    routes: [{ pattern: "boringchat.io", custom_domain: true }],
+    workers_dev: true,
+    preview_urls: true,
+  },
 });

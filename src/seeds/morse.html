@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MORSE PAIRS · 摩尔斯翻牌</title>
+<style>
+:root{
+  --bg:#0A0A0A; --fg:#EAEAEA; --red:#E61919; --green:#4AF626;
+  --line:rgba(234,234,234,.18); --line-strong:rgba(234,234,234,.42);
+  --mono:"JetBrains Mono","PingFang SC","Hiragino Sans GB","Microsoft YaHei",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100dvh}
+body{background:var(--bg);color:var(--fg);font-family:var(--mono);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:60;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.16) 2px,rgba(0,0,0,.16) 2px,rgba(0,0,0,.16) 4px)}
+.wrap{max-width:880px;margin:0 auto;padding:28px 20px 48px;display:grid;gap:14px}
+header{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:baseline;justify-content:space-between}
+h1{font-size:16px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+h1 b{color:var(--red);font-weight:700}
+.stamp{font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.62}
+.stamp b{color:var(--green);font-weight:400}
+.led{display:inline-block;width:8px;height:8px;background:var(--green);margin-right:8px;animation:blink 1.2s steps(2,jump-none) infinite;vertical-align:middle}
+.led.off{background:transparent;border:1px solid var(--green);animation:none}
+@keyframes blink{50%{opacity:.15}}
+.cursor{display:inline-block;animation:blink 1s steps(2,jump-none) infinite}
+dl{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line)}
+dl>div{background:var(--bg);padding:10px 14px}
+dt{font-size:10px;letter-spacing:.16em;text-transform:uppercase;opacity:.6}
+dd{font-size:22px;font-weight:700;letter-spacing:.02em;margin-top:2px;font-variant-numeric:tabular-nums}
+#board{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#board button{aspect-ratio:1.25;background:var(--bg);color:var(--fg);border:1px solid var(--line);font-family:var(--mono);font-size:24px;font-weight:700;cursor:pointer;transition:border-color .09s linear,opacity .18s linear}
+#board button:hover{border-color:var(--line-strong)}
+#board button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+#board button.open{border-color:var(--line-strong)}
+#board button.done{opacity:.38;border-color:var(--red)}
+.face{display:block;line-height:1.1}
+.face.code{font-size:20px;letter-spacing:.22em}
+.hud{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hud button{font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;background:var(--bg);color:var(--fg);border:1px solid var(--line);padding:12px 16px;cursor:pointer;transition:background .09s linear,color .09s linear}
+.hud button:hover{background:var(--fg);color:var(--bg)}
+.hud button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.hud button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+#note{font-size:12px;letter-spacing:.04em;opacity:.75;line-height:1.7;min-height:1.7em}
+#note b{color:var(--green);font-weight:400}
+details{border:1px solid var(--line)}
+summary{cursor:pointer;padding:12px 16px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+ ";color:var(--red)}
+details[open] summary::before{content:"− ";color:var(--red)}
+summary:focus-visible{outline:2px solid var(--red);outline-offset:-2px}
+.table{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.table span{background:var(--bg);padding:7px 12px;font-size:12px;letter-spacing:.12em}
+.table span b{color:var(--red);font-weight:400;letter-spacing:.2em;margin-left:10px}
+footer{display:flex;flex-wrap:wrap;gap:8px 22px;justify-content:space-between;font-size:10px;letter-spacing:.14em;text-transform:uppercase;opacity:.55;margin-top:6px}
+@media (max-width:768px){.wrap{padding:20px 16px 40px}dl{grid-template-columns:repeat(2,1fr)}#board button{aspect-ratio:1;font-size:20px}.face.code{font-size:16px}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 class="mark">MORSE&nbsp;PAIRS <b>/</b> 摩尔斯翻牌</h1>
+    <div class="stamp"><i class="led" id="led"></i><span id="snd">声音 开</span> /// REV 1.4 /// <span id="stamp">--:--</span><span class="cursor">▊</span></div>
+  </header>
+
+  <dl>
+    <div><dt>步数</dt><dd id="moves">0</dd></div>
+    <div><dt>配对</dt><dd id="found">0/8</dd></div>
+    <div><dt>秒</dt><dd id="sec">0</dd></div>
+    <div><dt>难度</dt><dd id="diff">8 对</dd></div>
+  </dl>
+
+  <div id="board" aria-label="翻牌桌"></div>
+  <p id="note" aria-live="polite">翻开两张，字母配它的电码。翻第一张才开始计时。</p>
+
+  <div class="hud">
+    <button id="again" type="button">重洗</button>
+    <button id="p8" type="button" aria-pressed="true">8 对</button>
+    <button id="p6" type="button" aria-pressed="false">6 对</button>
+    <button id="sndBtn" type="button" aria-pressed="true">声音：开</button>
+    <details id="ref">
+      <summary>REF · 全表</summary>
+      <div class="table" id="table"></div>
+    </details>
+  </div>
+
+  <footer>
+    <span>[ 翻第一张才开始计时 ]</span>
+    <span>[ 配对成功响出该字母的电码 ]</span>
+    <span>SIGNAL 620 HZ · REV 1.4</span>
+  </footer>
+</div>
+<script>
+(function(){
+  var MORSE={A:"·−",B:"−···",C:"−·−·",D:"−··",E:"·",F:"··−·",G:"−−·",H:"····",I:"··",J:"·−−−",K:"−·−",L:"·−··",M:"−−",N:"−·",O:"−−−",P:"·−−·",Q:"−−·−",R:"·−·",S:"···",T:"−",U:"··−",V:"···−",W:"·−−",X:"−··−",Y:"−·−−",Z:"−−··"};
+  var POOL=["E","T","A","W","S","H","L","Q"];
+  var pairs=8,first=null,busy=false,moves=0,found=0,sec=0,timer=null,started=false,soundOn=true,ac=null;
+  var el=function(i){return document.getElementById(i)};
+  var board=el("board"),note=el("note");
+  function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+  function render(){el("moves").textContent=moves;el("found").textContent=found+"/"+pairs;el("sec").textContent=sec;el("diff").textContent=pairs+" 对"}
+  function stamp(){el("stamp").textContent=new Date().toTimeString().slice(0,5)}
+  stamp();setInterval(stamp,20000);
+  function acOn(){
+    if(ac===null){var C=window.AudioContext||window.webkitAudioContext;ac=new C()}
+    if(ac.state==="suspended")ac.resume();
+    return ac;
+  }
+  function beep(L){
+    if(!soundOn)return;
+    try{
+      var c=acOn(),code=MORSE[L]||"",pos=c.currentTime+.02;
+      for(var i=0;i<code.length;i++){
+        var dur=code[i]==="·"?.07:.21;
+        var o=c.createOscillator(),g=c.createGain();
+        o.frequency.value=620;
+        g.gain.setValueAtTime(0,pos);g.gain.linearRampToValueAtTime(.12,pos+.01);
+        g.gain.setValueAtTime(.12,pos+dur-.015);g.gain.linearRampToValueAtTime(0,pos+dur);
+        o.connect(g);g.connect(c.destination);o.start(pos);o.stop(pos+dur+.01);
+        pos+=dur+.09;
+      }
+    }catch(e){}
+  }
+  function openFace(btn){
+    var k=+btn.dataset.k,f=+btn.dataset.f,L=POOL[k];
+    var face=document.createElement("span");
+    face.className="face"+(f===1?" code":"");
+    face.textContent=f===1?MORSE[L]:L;
+    btn.textContent="";btn.appendChild(face);
+    btn.classList.add("open");btn.dataset.open="1";
+    btn.setAttribute("aria-label",f===1?("电码 "+MORSE[L]):("字母 "+L));
+  }
+  function closeFace(btn){
+    btn.textContent="?";btn.classList.remove("open");btn.dataset.open="";
+    btn.setAttribute("aria-label","未翻开");
+  }
+  function build(){
+    clearInterval(timer);timer=null;started=false;sec=0;moves=0;found=0;first=null;busy=false;
+    var items=[];
+    POOL.slice(0,pairs).forEach(function(L,i){items.push({k:i,f:0});items.push({k:i,f:1})});
+    deck=shuffle(items);
+    board.innerHTML="";
+    deck.forEach(function(card,index){
+      var b=document.createElement("button");
+      b.type="button";b.dataset.k=String(card.k);b.dataset.f=String(card.f);b.dataset.open="";
+      b.textContent="?";b.setAttribute("aria-label","第 "+(index+1)+" 张，未翻开");
+      b.addEventListener("click",function(){flip(b)});
+      board.appendChild(b);
+    });
+    render();
+    note.textContent="翻开两张，字母配它的电码。翻第一张才开始计时。";
+    el("led").classList.toggle("off",!soundOn);
+    el("snd").textContent=soundOn?"声音 开":"声音 关";
+  }
+  function flip(btn){
+    if(busy||btn.dataset.open==="1")return;
+    if(!started){started=true;timer=setInterval(function(){sec++;render()},1000)}
+    openFace(btn);
+    if(first===null){first=btn;return}
+    moves++;render();
+    var a=first,b=btn;first=null;
+    if(a.dataset.k===b.dataset.k&&a.dataset.f!==b.dataset.f){
+      a.classList.add("done");b.classList.add("done");
+      found++;render();
+      beep(POOL[+a.dataset.k]);
+      if(found===pairs){
+        clearInterval(timer);
+        note.textContent="全部配对完成："+moves+" 步 · "+sec+" 秒。这 "+pairs+" 个码，现在你认识了。";
+      }
+      return;
+    }
+    busy=true;
+    setTimeout(function(){[a,b].forEach(closeFace);busy=false},700);
+  }
+  el("again").onclick=build;
+  el("p8").onclick=function(){pairs=8;el("p8").setAttribute("aria-pressed","true");el("p6").setAttribute("aria-pressed","false");build()};
+  el("p6").onclick=function(){pairs=6;el("p8").setAttribute("aria-pressed","false");el("p6").setAttribute("aria-pressed","true");build()};
+  el("sndBtn").onclick=function(){
+    soundOn=!soundOn;
+    el("sndBtn").setAttribute("aria-pressed",String(soundOn));
+    el("sndBtn").textContent=soundOn?"声音：开":"声音：关";
+    el("led").classList.toggle("off",!soundOn);
+    el("snd").textContent=soundOn?"声音 开":"声音 关";
+    if(soundOn)beep("E");
+  };
+  addEventListener("keydown",function(e){if(e.key==="Escape")el("ref").removeAttribute("open")});
+  var table=el("table"),frag="";
+  Object.keys(MORSE).forEach(function(L){frag+="<span>"+L+"<b>"+MORSE[L]+"</b></span>"});
+  table.innerHTML=frag;
+  var deck=[];
+  build();
+})();
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
-import pomodoro from "../seeds/pomodoro.html?raw";
-import pairs from "../seeds/pairs.html?raw";
-import seq8 from "../seeds/seq8.html?raw";
+import weeks from "../seeds/weeks.html?raw";
+import morse from "../seeds/morse.html?raw";
+import tape8 from "../seeds/tape8.html?raw";
 import type { FontKey, StyleId } from "../shared/protocol";
 import { injectFonts } from "./fonts";
 
@@ -26,15 +26,29 @@ function seed(
 
 export const SEEDS: Seed[] = [
   seed(
-    "seed-interval",
-    "Interval 计时单元",
-    "做个番茄钟",
-    "swiss-industrial",
-    ["display-heavy", "mono"],
-    pomodoro,
+    "seed-weeks",
+    "四千周 Life in Weeks",
+    "输入生日，看这一生摊开成四千个星期格",
+    "editorial-serif",
+    ["editorial-serif", "body-sans"],
+    weeks,
   ),
-  seed("seed-pairs", "Pairs 记忆翻牌", "做个记忆翻牌小游戏", "soft-tactile", ["grotesk", "body-sans"], pairs),
-  seed("seed-seq8", "SEQ-8 步进音序器", "做个能出声的步进音序器", "terminal-crt", ["mono"], seq8),
+  seed(
+    "seed-morse",
+    "摩尔斯翻牌 Morse Pairs",
+    "做一个记忆配对游戏，把字母和它的摩尔斯电码翻牌配对",
+    "terminal-crt",
+    ["mono"],
+    morse,
+  ),
+  seed(
+    "seed-tape8",
+    "TAPE-8 可编程卡带",
+    "做一个能出声的步进音序器，做成一盘可以编程的卡带",
+    "neo-brutalist",
+    ["grotesk", "body-sans"],
+    tape8,
+  ),
 ];
 
 export function findSeed(id: string): Seed | undefined {

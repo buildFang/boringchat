@@ -203,18 +203,18 @@ AI 交互组件用 shadcn 的 AI Elements（`https://registry.ai-sdk.dev/{name}.
 
 崩溃循环的表象是「Pi 恢复某个生成任务，往 pi.live 写进度时抛 PathError，对象崩，闹钟重启，每几秒一轮」。诊断时注意 `pi_tasks` 没有 `state` 列，状态在 `record` JSON 里——按列名过滤会静默吞掉查询错误，看起来像没有任务。
 
-## 全局亮暗主题，默认亮色
+## 全局亮暗主题，默认暗色
 
-亮色是给人看的门面：近单色画布、发丝线分层、白面板。暗色是同一套语义翻过来的孪生版：近黑画布、深灰面板、浅色文字。唯一的填充色是近黑；唯一的彩色是品牌核色 `core`（酸性石灰绿），它只负责一件事：标出「一句话变成应用」这件事本身——品牌标记的核、hero 的核心光晕、输入框的聚焦环、过程段的序号。其余地方一律近单色。两套都是整站的——首页和工作台共用一组 CSS 变量，切主题不重写组件。
+暗色是主画布：近纯黑（`#010102`，带一丝蓝调）、四级表面阶梯（`#0f1011` 到 `#191a1b`）、发丝线分层。唯一的彩色是薰衣草蓝 `core`（`#5e6ad2`），只用在三处：品牌标记、主 CTA 按钮、焦点环——绝不作装饰底色。亮色是按 Linear 文档里 inverse 阶梯（`#ffffff` / `#f5f6f6` / `#f6f7f7`）推导的孪生版，薰衣草蓝不变。两套都是整站的——首页和工作台共用一组 CSS 变量，切主题不重写组件。
 
-实现是三层：`@theme` 里放亮色令牌当默认；`html.theme-dark` 覆盖同一组变量成暗色；`src/theme.ts` 的 `useTheme()` 把选择记在 localStorage 的 `atoms.theme` 并同步到 `<html>` 的 class 与 `color-scheme`。`applyStoredThemeEarly()` 在 React 渲染前执行，刷新不会闪一下暗色。Tailwind 的 `dark:` 变体用 `@custom-variant` 绑到 `.theme-dark`，不跟系统偏好。
+实现是三层：`@theme` 里放亮色令牌当默认；`html.theme-dark` 覆盖同一组变量成暗色；`src/theme.ts` 的 `useTheme()` 把选择记在 localStorage 的 `atoms.theme` 并同步到 `<html>` 的 class 与 `color-scheme`，没有存过选择时默认暗色。`applyStoredThemeEarly()` 在 React 渲染前执行，刷新不会闪一下异色。Tailwind 的 `dark:` 变体用 `@custom-variant` 绑到 `.theme-dark`，不跟系统偏好。
 
 组件里的颜色一律走令牌（`text-ink`、`bg-surface`、`border-hairline`），两套主题自动成立。滚动条等主题相关的样式也做成变量。
 
-版式取 v0：左栏是标题与输入框，下方是错位排布的三件示例与四段高度色带式的四个角色。卡片没有投影，层级靠发丝线与留白。画廊按 5 : 4 : 3 三列不等宽，三件逐级下沉，制造错位。四个角色不是四张等宽白卡，是右栏四段高度色带（0 m 到 50 km），一句话从地面爬到平流层；左栏标题粘性。色带只此一处，页面其余部分近单色。
+版式取 awesome-design-md 的 `linear.app/DESIGN.md`：层级靠表面阶梯与发丝线，不用投影；不做大气渐变、光晕与颗粒纹理；提升面顶缘有一道极淡白边（`edge-highlight`）。示例是等宽三列对齐的截图面板（16px 圆角），卡片 12px、按钮与输入框 8px。四个角色是右栏发丝线分隔的四行清单，编号 mono；左栏标题粘性。巨标题 600 字重配激进负字距，eyebrow 13px 正字距。收尾有一块 CTA 面板（surface 面 + 48px 内边距 + 薰衣草主按钮）。
 
 设计规范与出处见 `DESIGN.md`。
 
-入场动效走 `useReveal` 的 IntersectionObserver，进视口才加 `is-in`——不挂 window 的 scroll 监听。动画只改 transform 与 opacity；颗粒纹理固定在 `pointer-events-none` 层。
+入场动效走 `useReveal` 的 IntersectionObserver，进视口才加 `is-in`——不挂 window 的 scroll 监听。动画只改 transform 与 opacity。
 
 一个坑记下来：非对称 bento 里大卡的 iframe 是 1240px 宽，`overflow-hidden` 只裁显示，grid 轨道仍会被 `min-width:auto` 撑爆，390px 视口横向溢出。卡片加 `min-w-0` 才好。

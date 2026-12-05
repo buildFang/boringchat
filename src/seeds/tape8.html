@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TAPE-8 · 可编程卡带</title>
+<style>
+:root{
+  --paper:#FFFDF5; --ink:#111111; --orange:#FF5C00; --blue:#0B5FFF; --green:#00C27A; --mute:#5A5A55;
+  --grotesk:"Space Grotesk","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --dm:"DM Sans","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --mono:"JetBrains Mono","PingFang SC","Hiragino Sans GB","Microsoft YaHei",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100dvh}
+body{background:var(--paper);color:var(--ink);font-family:var(--dm);font-size:16px;line-height:1.6;padding:36px 16px 56px;-webkit-font-smoothing:antialiased}
+.stage{max-width:880px;margin:0 auto;display:grid;gap:18px}
+.tape{position:relative;background:#FFFFFF;border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);transform:rotate(-0.6deg);padding:24px 26px;display:grid;gap:18px}
+.label-row{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-start;justify-content:space-between}
+h1{font-family:var(--grotesk);font-weight:700;font-size:clamp(2.2rem,5vw,3.2rem);letter-spacing:-.02em;line-height:1;text-transform:uppercase}
+h1 span{color:var(--orange)}
+.sub{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin-top:8px}
+.stamp{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;border:2px solid var(--ink);padding:7px 12px;transform:rotate(1.2deg);line-height:1.7}
+.window{border:3px solid var(--ink);padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:14px;background:var(--paper)}
+.reel{width:84px;height:84px;flex:0 0 auto}
+.reel svg{display:block;width:100%;height:100%}
+.tape-line{flex:1;height:12px;background:var(--ink);align-self:flex-end;margin-bottom:10px}
+.playing .reel svg{animation:spin 1.8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.tracks{display:grid;gap:10px}
+.trk{display:grid;grid-template-columns:104px 1fr;gap:10px;align-items:center}
+.tl{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+.steps{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.step{aspect-ratio:1.4;padding:0;border:3px solid var(--ink);background:#FFFFFF;cursor:pointer;position:relative;transition:background 110ms cubic-bezier(.2,0,0,1)}
+.step::after{content:"";position:absolute;inset:-5px}
+.step:hover{background:#FFE9DC}
+.step[aria-pressed="true"]{background:var(--orange)}
+.step[aria-pressed="true"]:hover{background:#E65200}
+.step:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.playing .step.cur{outline:3px solid var(--blue);outline-offset:3px}
+.transport{display:flex;flex-wrap:wrap;gap:12px;align-items:center;border-top:3px solid var(--ink);padding-top:16px}
+.btn{font-family:var(--grotesk);font-weight:700;font-size:14px;text-transform:uppercase;letter-spacing:.08em;background:#FFFFFF;color:var(--ink);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:12px 22px;cursor:pointer;transition:transform 110ms cubic-bezier(.2,0,0,1),box-shadow 110ms cubic-bezier(.2,0,0,1),background 110ms cubic-bezier(.2,0,0,1)}
+.btn:hover{background:#FFE9DC}
+.btn.solid{background:var(--orange)}
+.btn.solid:hover{background:#E65200}
+.btn:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
+.btn:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.transport label{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+input[type=range]{accent-color:var(--orange);padding:0;border:0;background:transparent;width:160px}
+input[type=range]:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+output{font-family:var(--mono);font-size:14px;font-weight:700}
+.led{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.led i{width:10px;height:10px;border:2px solid var(--ink);background:transparent}
+.led.on i{background:var(--green)}
+.note{font-family:var(--mono);font-size:12px;color:var(--mute);letter-spacing:.03em;line-height:1.8}
+footer{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+@media (max-width:768px){body{padding:20px 16px 44px}.tape{transform:none;padding:16px 14px}.trk{grid-template-columns:1fr}.tl{margin-bottom:2px}.step{aspect-ratio:1}.reel{width:60px;height:60px}.window{padding:12px}.stamp{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<main class="stage">
+  <div class="tape" id="tape">
+    <div class="label-row">
+      <div>
+        <h1>TAPE<span>-8</span></h1>
+        <p class="sub">SIDE A · 可编程卡带 · 四轨八步 · 每格一拍</p>
+      </div>
+      <div class="stamp">MADE WITH ATOMS<br>ONE FILE · TYPE I</div>
+    </div>
+
+    <div class="window" aria-hidden="true">
+      <div class="reel">
+        <svg viewBox="0 0 100 100" fill="none" aria-hidden="true">
+          <circle cx="50" cy="50" r="44" stroke="#111111" stroke-width="6"/>
+          <path d="M50 12V88M12 50H88M22 22L78 78M78 22L22 78" stroke="#111111" stroke-width="5"/>
+          <circle cx="50" cy="50" r="11" fill="#111111"/>
+        </svg>
+      </div>
+      <div class="tape-line"></div>
+      <div class="reel">
+        <svg viewBox="0 0 100 100" fill="none" aria-hidden="true">
+          <circle cx="50" cy="50" r="44" stroke="#111111" stroke-width="6"/>
+          <path d="M50 12V88M12 50H88M22 22L78 78M78 22L22 78" stroke="#111111" stroke-width="5"/>
+          <circle cx="50" cy="50" r="11" fill="#111111"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="tracks" id="tracks"></div>
+
+    <div class="transport">
+      <button class="btn solid" id="run" type="button">运行</button>
+      <button class="btn" id="rand" type="button">随机</button>
+      <button class="btn" id="clear" type="button">清空</button>
+      <label for="bpm">BPM</label>
+      <input id="bpm" type="range" min="60" max="180" value="112">
+      <output id="bpmOut" for="bpm">112</output>
+      <span class="led" id="led"><i></i>音频 待命</span>
+    </div>
+  </div>
+
+  <p class="note">点格子把节拍录进带子，按运行卡带就转起来。随机一下是一版新的。这一版只活在内存里，刷新归零。</p>
+
+  <footer>
+    <span>[ 空格 = 运行或停止 ]</span>
+    <span>FOUR TRACKS × EIGHT STEPS</span>
+    <span>WEB AUDIO · ZERO EXTERNAL</span>
+  </footer>
+</main>
+<script>
+(function(){
+  var TRACKS=[{n:"KICK · 底鼓",k:"kick"},{n:"SNARE · 军鼓",k:"snare"},{n:"HAT · 踩镲",k:"hat"},{n:"BASS · 贝斯",k:"bass"}];
+  var STEPS=8,pattern=TRACKS.map(function(){return new Array(STEPS).fill(false)});
+  pattern[0][0]=pattern[0][4]=true;pattern[1][2]=pattern[1][6]=true;
+  for(var i=0;i<STEPS;i++)pattern[2][i]=i%2===0;
+  pattern[3][0]=pattern[3][3]=pattern[3][6]=true;
+  var ac=null,running=false,step=0,loops=0,bpm=112,nextTime=0,timerId=null,pads=[];
+  var el=function(i){return document.getElementById(i)};
+  var tape=el("tape"),tracksBox=el("tracks");
+  TRACKS.forEach(function(track,r){
+    var row=document.createElement("div");row.className="trk";
+    var name=document.createElement("span");name.className="tl";name.textContent=track.n;
+    row.appendChild(name);
+    var box=document.createElement("div");box.className="steps";
+    pads[r]=[];
+    for(var s=0;s<STEPS;s++){(function(r,s){
+      var b=document.createElement("button");
+      b.type="button";b.className="step";
+      b.setAttribute("aria-pressed",String(pattern[r][s]));
+      b.setAttribute("aria-label",track.n+" 第 "+(s+1)+" 步");
+      b.onclick=function(){pattern[r][s]=!pattern[r][s];b.setAttribute("aria-pressed",String(pattern[r][s]))};
+      box.appendChild(b);pads[r][s]=b;
+    })(r,s)}
+    row.appendChild(box);tracksBox.appendChild(row);
+  });
+  function noise(d){
+    var len=Math.floor(ac.sampleRate*d),buf=ac.createBuffer(1,len,ac.sampleRate),a=buf.getChannelData(0);
+    for(var i=0;i<len;i++)a[i]=(Math.random()*2-1)*(1-i/len);
+    var s=ac.createBufferSource();s.buffer=buf;return s;
+  }
+  function voice(kind,t){
+    var g=ac.createGain();g.connect(ac.destination);
+    if(kind==="kick"){
+      var o=ac.createOscillator();o.type="sine";
+      o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(42,t+.13);
+      g.gain.setValueAtTime(.9,t);g.gain.exponentialRampToValueAtTime(.001,t+.28);
+      o.connect(g);o.start(t);o.stop(t+.3);
+    }else if(kind==="snare"){
+      var n=noise(.2),f=ac.createBiquadFilter();f.type="highpass";f.frequency.value=1400;
+      g.gain.setValueAtTime(.45,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);
+      n.connect(f);f.connect(g);n.start(t);n.stop(t+.2);
+    }else if(kind==="hat"){
+      var h=noise(.06),hf=ac.createBiquadFilter();hf.type="highpass";hf.frequency.value=7000;
+      g.gain.setValueAtTime(.22,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);
+      h.connect(hf);hf.connect(g);h.start(t);h.stop(t+.06);
+    }else{
+      var bs=ac.createOscillator();bs.type="sawtooth";
+      var notes=[55,55,73.4,82.4];bs.frequency.setValueAtTime(notes[step%4],t);
+      var lp=ac.createBiquadFilter();lp.type="lowpass";lp.frequency.setValueAtTime(600,t);
+      g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);
+      bs.connect(lp);lp.connect(g);bs.start(t);bs.stop(t+.24);
+    }
+  }
+  function paint(){
+    for(var r=0;r<TRACKS.length;r++)for(var s=0;s<STEPS;s++)
+      pads[r][s].classList.toggle("cur",running&&s===step);
+  }
+  function schedule(){
+    var spb=60/bpm/2;
+    while(nextTime<ac.currentTime+.12){
+      for(var r=0;r<TRACKS.length;r++)if(pattern[r][step])voice(TRACKS[r].k,nextTime);
+      var shown=step;
+      setTimeout(function(){step=shown;paint()},Math.max(0,(nextTime-ac.currentTime)*1000));
+      nextTime+=spb;step=(step+1)%STEPS;
+      if(step===0)loops++;
+    }
+  }
+  function start(){
+    if(ac===null){var C=window.AudioContext||window.webkitAudioContext;ac=new C()}
+    if(ac.state==="suspended")ac.resume();
+    running=true;step=0;nextTime=ac.currentTime+.06;
+    timerId=setInterval(schedule,25);
+    tape.classList.add("playing");
+    el("run").textContent="停止";
+    el("led").classList.add("on");
+    el("led").lastChild.textContent="音频 运行";
+  }
+  function stop(){
+    running=false;clearInterval(timerId);
+    tape.classList.remove("playing");paint();
+    el("run").textContent="运行";
+    el("led").classList.remove("on");
+    el("led").lastChild.textContent="音频 待命";
+  }
+  el("run").onclick=function(){running?stop():start()};
+  el("clear").onclick=function(){
+    pattern=TRACKS.map(function(){return new Array(STEPS).fill(false)});
+    pads.forEach(function(row){row.forEach(function(b){b.setAttribute("aria-pressed","false")})});
+  };
+  el("rand").onclick=function(){
+    pattern=TRACKS.map(function(_,r){
+      return Array.from({length:STEPS},function(){return Math.random()<(r===2?.5:.28)});
+    });
+    pads.forEach(function(row,r){row.forEach(function(b,s){b.setAttribute("aria-pressed",String(pattern[r][s]))})});
+  };
+  el("bpm").oninput=function(e){bpm=Number(e.target.value);el("bpmOut").textContent=bpm};
+  addEventListener("keydown",function(e){
+    if(e.code==="Space"&&e.target.tagName!=="INPUT"){e.preventDefault();el("run").click()}
+  });
+  paint();
+})();
+</script>
+</body>
+</html>

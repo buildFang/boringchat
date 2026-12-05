@@ -6,11 +6,14 @@ import type { Config, ProjectCard, StyleId, UploadInput } from "../shared/protoc
 import type { Theme } from "../theme";
 import { ThemeToggle } from "../components/theme-toggle";
 import { createProject, deleteProject, getConfig, listProjects, previewUrl } from "./api";
-import { forgetVisit, readRecent, type RecentEntry } from "./recent";
 import { useReveal } from "../hooks/use-reveal";
-import { cn } from "@/lib/utils";
 
-const EXAMPLES = ["做个番茄钟", "做个销售看板", "做个能出声的鼓机", "做个单词记忆卡片"];
+const EXAMPLES = [
+  "做个番茄钟，到点自动轮到休息，别让我自己按",
+  "做个看板，任务存进网址里，换台电脑不丢",
+  "做个记忆翻牌，翻第一张才开始计时",
+  "做个能出声的鼓机，随机一下就是新节奏",
+];
 
 const CREW = [
   ["制作人", "把一句话拆成可判定的需求", "先读你给的参考图与链接，缺什么补什么"],
@@ -19,34 +22,18 @@ const CREW = [
   ["评审员", "逐条对照需求验收", "不合格给出具体意见，最多返修一次"],
 ] as const;
 
-/**
- * 过程段的四段高度：一句话从地面爬到平流层，四个角色各占一段。
- * 配色取 brand/palette-study.png 的 01–04 号；05–10 号是深蓝紫，禁用。
- * 类名见 src/index.css 的 .sky-*；文字颜色跟着段的明度走，段内固定。
- */
-const CLIMB = [
-  { num: "01", alt: "0 m", sky: "Sunrise", band: "sky-sunrise" },
-  { num: "02", alt: "2 km", sky: "Cloud Line", band: "sky-cloud" },
-  { num: "03", alt: "11 km", sky: "Cruising", band: "sky-cruising" },
-  { num: "04", alt: "50 km", sky: "Stratosphere", band: "sky-strato" },
-] as const;
+/** 四个角色各占一行：发丝线分隔的清单，编号用 mono。 */
+const CLIMB = ["01", "02", "03", "04"] as const;
 
 /** 三件示例各自的描述：只写应用真实能做的事，不三卡重复一句。id 见 src/server/seeds.ts。 */
 const SEED_NOTES: Record<string, string> = {
-  "seed-interval": "点开始就走，到点提醒你休息",
-  "seed-pairs": "翻开两张找相同，步数帮你数着",
-  "seed-seq8": "点亮格子排出节奏，按下 RUN 就出声",
+  "seed-weeks": "输个生日，看自己走到第几格",
+  "seed-morse": "字母配电码，对上了响一声",
+  "seed-tape8": "点格子录节奏，RUN 起来带轮会转",
 };
 
-/**
- * 三件示例的错位排布：列宽 5 : 4 : 3，逐级下沉，齐整的等宽三栏是营销页的默认姿态。
- * 高度写成 clamp：窄屏统一压到 180px 一档，缩略图才不会被放大裁掉两侧。
- */
-const SEED_LAYOUT = [
-  { span: "lg:col-span-5", offset: "", height: "clamp(200px, 22vw, 280px)" },
-  { span: "lg:col-span-4", offset: "lg:mt-14", height: "clamp(180px, 17vw, 220px)" },
-  { span: "lg:col-span-3", offset: "lg:mt-28", height: "clamp(160px, 15vw, 190px)" },
-] as const;
+/** 三件示例的缩略图高度：三列等宽等高，Linear 的卡片网格是对齐的，不用错位。 */
+const SEED_HEIGHT = "clamp(200px, 20vw, 240px)";
 
 /** 缩略图缩放比与画面比例：按 1280×720 渲染再缩到 0.28。 */
 const THUMB_SCALE = 0.28;
@@ -97,24 +84,19 @@ function PreviewThumb({ id, version, title, height, children }: {
 }
 
 /**
- * 品牌标记：brand/atoms-mark.svg 的内联版。
- * 外框与四个轨道粒子用 currentColor，核用 --color-core-ink —— 亮色下 #cbe94f 在画布上只有 1.2:1，
- * 22px 的核看不见；core-ink 是同一色系的深一档，暗色下就是那颗发光的酸绿。
+ * 品牌标记：brand/boring-mark.svg 的内联版。
+ * 气泡与尾巴用 currentColor，光标用 --color-core-ink（薰衣草蓝的亮档），两种主题下都够对比。
  */
-function AtomMark({ className }: { className?: string }) {
+function BoringMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 100 100" className={className} aria-hidden="true" fill="none">
       <path
-        d="M38 14 H66 A20 20 0 0 1 86 34 V66 A20 20 0 0 1 66 86 H34 A20 20 0 0 1 14 66 V38"
+        d="M86 52 A18 18 0 0 1 68 70 H46 L32 88 V70 A18 18 0 0 1 14 52 V36 A18 18 0 0 1 32 18 H68 A18 18 0 0 1 86 36 Z"
         stroke="currentColor"
-        strokeWidth="7"
-        strokeLinecap="round"
+        strokeWidth="6"
+        strokeLinejoin="round"
       />
-      <circle cx="50" cy="50" r="8.5" fill="var(--color-core-ink)" />
-      <rect x="46" y="10" width="8" height="8" fill="currentColor" />
-      <rect x="86" y="46" width="8" height="8" fill="currentColor" />
-      <rect x="46" y="86" width="8" height="8" fill="currentColor" />
-      <rect x="10" y="46" width="8" height="8" fill="currentColor" />
+      <rect x="46.5" y="32" width="7" height="24" rx="2" fill="var(--color-core-ink)" />
     </svg>
   );
 }
@@ -125,16 +107,33 @@ interface Props {
   onToggleTheme: () => void;
 }
 
+/** hero 右栏：一件真实运行的示例应用，iframe 直连 /api/preview，窗口条上是真实地址。不是假的示意图。 */
+function BrandPanel() {
+  return (
+    <aside className="hidden lg:col-span-5 lg:block lg:pt-8" aria-label="一件真实运行的示例应用">
+      <div className="edge-highlight overflow-hidden rounded-xl border border-hairline bg-surface">
+        <div className="flex items-center gap-2.5 border-b border-hairline px-4 py-3">
+          <BoringMark className="h-4 w-4 text-ink" />
+          <span className="font-mono text-[11px] tracking-[0.02em] text-muted">boringchat.io/w/seed-tape8</span>
+        </div>
+        <PreviewThumb id="seed-tape8" version={1} title="TAPE-8 可编程卡带" height="clamp(280px, 26vw, 360px)" />
+        <div className="flex items-center justify-between border-t border-hairline px-4 py-3">
+          <span className="text-[13px] font-medium text-ink">TAPE-8 可编程卡带</span>
+          <span className="font-mono text-[11px] text-muted">v1 · 零外链</span>
+        </div>
+      </div>
+    </aside>
+  );
+}
+
 export function Home({ navigate, theme, onToggleTheme }: Props) {
   const [config, setConfig] = useState<Config | null>(null);
   const [cards, setCards] = useState<ProjectCard[]>([]);
   const [style, setStyle] = useState<StyleId | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [recent, setRecent] = useState<RecentEntry[]>([]);
 
   useEffect(() => {
-    setRecent(readRecent());
     getConfig()
       .catch(() => null)
       .then((value) => {
@@ -168,29 +167,23 @@ export function Home({ navigate, theme, onToggleTheme }: Props) {
 
   async function remove(id: string) {
     await deleteProject(id).catch(() => undefined);
-    forgetVisit(id);
-    setRecent((current) => current.filter((item) => item.id !== id));
     setCards((current) => current.filter((card) => card.id !== id));
   }
 
-  const listed = new Set(cards.map((card) => card.id));
-  const elsewhere = recent.filter((entry) => !listed.has(entry.id));
   const ready = config?.modelReady ?? false;
   const seeds = cards.filter((card) => card.seed);
   const mine = cards.filter((card) => !card.seed);
 
   return (
     <>
-      <div className="grain" aria-hidden="true" />
-
       <main ref={revealRef} className="relative min-h-[100dvh] pb-24">
         <a className="skip-link" href="#composer">
           跳到输入框
         </a>
 
-        {/* 导航：64px，画布底，发丝线分隔。滚动时粘顶起雾。 */}
-        <header className="sticky top-0 z-30 border-b border-hairline bg-canvas/78 backdrop-blur-md">
-          <div className="mx-auto flex h-16 w-full max-w-[1216px] items-center justify-between px-5 sm:px-8">
+        {/* 导航：56px，画布底，发丝线分隔。滚动时粘顶起雾。 */}
+        <header className="sticky top-0 z-30 border-b border-hairline bg-canvas/85 backdrop-blur-md">
+          <div className="mx-auto flex h-14 w-full max-w-[1280px] items-center justify-between px-5 sm:px-8">
             <a
               href="/"
               onClick={(event) => {
@@ -199,8 +192,8 @@ export function Home({ navigate, theme, onToggleTheme }: Props) {
               }}
               className="flex items-center gap-2.5 text-ink transition-opacity duration-300 hover:opacity-70"
             >
-              <AtomMark className="h-[22px] w-[22px]" />
-              <span className="text-[15px] font-semibold tracking-[-0.01em]">Atoms</span>
+              <BoringMark className="h-[22px] w-[22px]" />
+              <span className="text-[15px] font-semibold tracking-[-0.01em]">boringchat</span>
             </a>
             <div className="flex items-center gap-1 sm:gap-2">
               <nav className="flex items-center gap-1" aria-label="页面内导航">
@@ -222,30 +215,24 @@ export function Home({ navigate, theme, onToggleTheme }: Props) {
           </div>
         </header>
 
-        {/* 承诺：一句话进，一个应用出。 */}
-        <section className="relative overflow-hidden">
-          <div className="core-grid pointer-events-none absolute inset-0 -z-10" aria-hidden="true" />
-          <div
-            className="core-glow pointer-events-none absolute -top-24 -right-32 h-[340px] w-[340px] sm:-top-32 sm:right-[-8%] sm:h-[560px] sm:w-[560px]"
-            aria-hidden="true"
-          />
+        {/* 承诺：一句话进，一个应用出。暗色画布本身就是留白，不加光晕与网格。 */}
+        <section className="relative">
+          <div className="mx-auto grid w-full max-w-[1280px] gap-12 px-5 pt-16 sm:px-8 sm:pt-24 lg:grid-cols-12 lg:gap-10">
+            <div className="min-w-0 lg:col-span-7">
+            <p className="eyebrow">boringchat · 单文件 HTML 生成器</p>
 
-          <div className="mx-auto w-full max-w-[1216px] px-5 pt-16 sm:px-8 sm:pt-24">
-            <p className="eyebrow">Atoms · 单文件 HTML 生成器</p>
-
-            <h1 className="mt-6 max-w-[15ch] text-balance text-[clamp(2.6rem,6.4vw,4.5rem)] font-semibold leading-[1.06] tracking-[-0.03em] text-ink">
+            <h1 className="mt-6 max-w-[16ch] text-balance text-[clamp(2.5rem,5vw,3.5rem)] font-semibold leading-[1.1] tracking-[-0.032em] text-ink">
               一句话，
               <br />
               一个应用。
             </h1>
-            <p className="mt-7 max-w-[50ch] text-[18px] leading-[1.7] text-muted">
-              说一句话。四个 agent 接手：写需求、定风格、写代码、验收，逐条过了才交付。
-              做完的应用当场运行，追问随时改。
+            <p className="mt-7 max-w-[46ch] text-[18px] leading-[1.6] tracking-[-0.01em] text-ink/75">
+              说一句话，四个 agent 接手：写需求、定风格、写代码、验收，交付一个当场能跑的应用。
             </p>
 
             <div id="composer" className="mt-10 max-w-[690px] scroll-mt-28">
               <Composer
-                placeholder="描述你想要的应用，例如「做个番茄钟，到点提醒我休息」"
+                placeholder="描述你想要的应用，例如「做个番茄钟，到点自动轮到休息」"
                 submitLabel="做出来"
                 busy={busy}
                 onSubmit={start}
@@ -271,7 +258,7 @@ export function Home({ navigate, theme, onToggleTheme }: Props) {
                   type="button"
                   onClick={() => start(example)}
                   disabled={busy}
-                  className="rounded-full border border-hairline bg-surface px-3.5 py-1.5 text-[13px] text-muted transition-colors duration-300 hover:border-ink hover:bg-ink hover:text-canvas active:scale-[0.98] disabled:opacity-40"
+                  className="rounded-full border border-hairline bg-canvas px-3.5 py-1.5 text-[13px] text-muted transition-colors duration-300 hover:border-hairline-strong hover:bg-raised hover:text-ink active:scale-[0.98] disabled:opacity-40"
                 >
                   {example}
                 </button>
@@ -307,67 +294,62 @@ export function Home({ navigate, theme, onToggleTheme }: Props) {
                 </p>
               </div>
             ) : null}
+            </div>
+
+            <BrandPanel />
           </div>
         </section>
 
-        {/* 证据：三件示例应用，当场能上手。错位排布，不摆三张等宽卡。 */}
+        {/* 证据：三件示例应用，当场能上手。等宽三列，Linear 的卡片网格是对齐的。 */}
         <section
           id="gallery"
-          className="mx-auto mt-24 w-full max-w-[1216px] scroll-mt-28 px-5 sm:mt-32 sm:px-8"
+          className="mx-auto mt-24 w-full max-w-[1280px] scroll-mt-24 px-5 sm:mt-32 sm:px-8"
         >
-          <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-            <h2 className="max-w-[30ch] text-balance text-[clamp(1.5rem,2.4vw,2rem)] font-semibold leading-[1.25] tracking-[-0.02em] text-ink">
-              现在就能上手的三件。真实运行，不是截图。
-            </h2>
-            <p className="text-[13px] text-muted">点开就能上手；对它追问一句，就是你的版本。</p>
-          </div>
-          <div className="mt-8 grid gap-5 lg:grid-cols-12 lg:items-start">
-            {seeds.map((card, index) => {
-              const layout = SEED_LAYOUT[index] ?? { span: "", offset: "", height: 220 };
-              return (
-                <article
-                  key={card.id}
-                  data-reveal
-                  data-delay={String(index + 1)}
-                  className={cn("group min-w-0", layout.span, layout.offset)}
+          <h2 className="max-w-[30ch] text-balance text-[clamp(1.75rem,3vw,2.5rem)] font-semibold leading-[1.15] tracking-[-0.02em] text-ink">
+            现在就能上手的三件。真实运行，不是截图。
+          </h2>
+          <p className="mt-3 max-w-[46ch] text-[14px] text-muted">点开就能上手；对它追问一句，就是你的版本。</p>
+          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {seeds.map((card) => (
+              <article
+                key={card.id}
+                data-reveal
+                className="group min-w-0 overflow-hidden rounded-xl border border-hairline bg-surface transition-colors duration-300 hover:border-hairline-strong"
+              >
+                <button
+                  type="button"
+                  onClick={() => navigate(`/w/${card.id}`)}
+                  aria-label={`打开示例 ${card.title}`}
+                  className="block w-full text-left"
                 >
-                  <div className="overflow-hidden rounded-md border border-hairline bg-surface transition-colors duration-300 group-hover:border-hairline-strong">
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/w/${card.id}`)}
-                      aria-label={`打开示例 ${card.title}`}
-                      className="block w-full text-left"
-                    >
-                      <PreviewThumb id={card.id} version={card.version} title={card.title} height={layout.height} />
-                      <div className="px-4 py-3.5">
-                        <div className="flex items-center justify-between gap-3">
-                          <span className="text-[14px] font-medium text-ink">{card.title}</span>
-                          <span className="text-[13px] text-muted">
-                            {card.style !== null ? STYLE_DIRECTIONS[card.style].name : ""}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-[13px] text-muted">
-                          {SEED_NOTES[card.id] ?? "点开就能上手"}
-                        </p>
-                      </div>
-                    </button>
+                  <PreviewThumb id={card.id} version={card.version} title={card.title} height={SEED_HEIGHT} />
+                  <div className="px-5 py-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-[15px] font-medium tracking-[-0.01em] text-ink">{card.title}</span>
+                      <span className="text-[13px] text-muted">
+                        {card.style !== null ? STYLE_DIRECTIONS[card.style].name : ""}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[13px] text-muted">
+                      {SEED_NOTES[card.id] ?? "点开就能上手"}
+                    </p>
                   </div>
-                </article>
-              );
-            })}
+                </button>
+              </article>
+            ))}
           </div>
         </section>
 
-        {/* 过程：四个角色是四段高度，一句话从地面爬到平流层。 */}
+        {/* 过程：四个角色各占一行，编号 mono，发丝线分隔。色带撤了，暗色画布就是留白。 */}
         <section
           id="crew"
-          className="mx-auto mt-24 w-full max-w-[1216px] scroll-mt-28 px-5 sm:mt-32 sm:px-8"
+          className="mx-auto mt-24 w-full max-w-[1280px] scroll-mt-24 px-5 sm:mt-32 sm:px-8"
         >
           <div className="grid gap-10 lg:grid-cols-12 lg:gap-16">
             <div className="lg:col-span-4">
-              <div className="lg:sticky lg:top-28">
-                <p className="eyebrow">Process · 0 m — 50 km</p>
-                <h2 className="mt-5 max-w-[24ch] text-balance text-[clamp(1.5rem,2.4vw,2rem)] font-semibold leading-[1.25] tracking-[-0.02em] text-ink">
+              <div className="lg:sticky lg:top-24">
+                <p className="eyebrow">Process</p>
+                <h2 className="mt-5 max-w-[24ch] text-balance text-[clamp(1.75rem,3vw,2.5rem)] font-semibold leading-[1.15] tracking-[-0.02em] text-ink">
                   四个 agent 接手之后，每一步都看得见。
                 </h2>
                 <p className="mt-4 max-w-[38ch] text-[14px] leading-relaxed text-muted">
@@ -377,50 +359,42 @@ export function Home({ navigate, theme, onToggleTheme }: Props) {
               </div>
             </div>
 
-            <ol className="lg:col-span-8 overflow-hidden rounded-xl">
-              {CREW.map(([name, job, detail], index) => {
-                const rung = CLIMB[index];
-                return (
-                  <li
-                    key={name}
-                    data-reveal
-                    data-delay={String(index + 1)}
-                    className={rung.band}
-                  >
-                    <div className="flex gap-6 px-6 py-7 sm:gap-10 sm:px-9">
-                      <div className="w-20 shrink-0 font-mono text-[11px] leading-relaxed tracking-[0.06em] climb-num">
-                        <span className="tabular-nums">{rung.num}</span>
-                        <b className="mt-1 block font-sans text-[24px] font-semibold leading-none tracking-[-0.02em] climb-ink">
-                          {rung.alt}
-                        </b>
-                        <span className="mt-1 block">{rung.sky}</span>
-                      </div>
-                      <div className="min-w-0">
-                        <h3 className="text-[17px] font-semibold tracking-[-0.01em] climb-ink">{name}</h3>
-                        <p className="mt-2 max-w-[46ch] text-[15px] leading-relaxed climb-soft">{job}</p>
-                        <p className="mt-1.5 max-w-[46ch] text-[13px] leading-relaxed climb-soft">{detail}</p>
-                      </div>
+            <ol className="lg:col-span-8">
+              {CREW.map(([name, job, detail], index) => (
+                <li
+                  key={name}
+                  data-reveal
+                  className="border-b border-hairline py-7 first:pt-0"
+                >
+                  <div className="flex gap-6 sm:gap-10">
+                    <span className="w-8 shrink-0 pt-1.5 font-mono text-[13px] leading-none text-muted tabular-nums">
+                      {CLIMB[index]}
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="text-[22px] font-medium leading-[1.25] tracking-[-0.02em] text-ink">{name}</h3>
+                      <p className="mt-2 max-w-[46ch] text-[15px] leading-relaxed text-ink/80">{job}</p>
+                      <p className="mt-1.5 max-w-[46ch] text-[13px] leading-relaxed text-muted">{detail}</p>
                     </div>
-                  </li>
-                );
-              })}
+                  </div>
+                </li>
+              ))}
             </ol>
           </div>
         </section>
 
         {/* 你的应用 */}
         {mine.length > 0 ? (
-          <section className="mx-auto mt-24 w-full max-w-[1216px] px-5 sm:mt-32 sm:px-8">
-            <h2 className="text-balance text-[clamp(1.5rem,2.4vw,2rem)] font-semibold leading-[1.25] tracking-[-0.02em] text-ink">
+          <section className="mx-auto mt-24 w-full max-w-[1280px] px-5 sm:mt-32 sm:px-8">
+            <h2 className="text-balance text-[clamp(1.75rem,3vw,2.5rem)] font-semibold leading-[1.15] tracking-[-0.02em] text-ink">
               你的应用。追问可以继续改稿。
             </h2>
-            <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {mine.map((card, index) => (
                 <article
                   key={card.id}
                   data-reveal
                   data-delay={String(Math.min(index + 1, 4))}
-                  className="group min-w-0 overflow-hidden rounded-md border border-hairline bg-surface transition-colors duration-300 hover:border-hairline-strong"
+                  className="group min-w-0 overflow-hidden rounded-xl border border-hairline bg-surface transition-colors duration-300 hover:border-hairline-strong"
                 >
                   <button
                     type="button"
@@ -428,14 +402,14 @@ export function Home({ navigate, theme, onToggleTheme }: Props) {
                     aria-label={`打开 ${card.title}`}
                     className="block w-full text-left"
                   >
-                    <PreviewThumb id={card.id} version={card.version} title={card.title} height="clamp(180px, 26vw, 200px)">
+                    <PreviewThumb id={card.id} version={card.version} title={card.title} height="clamp(180px, 24vw, 220px)">
                       <div className="flex h-full items-center justify-center text-[13px] text-muted">
                         机组正在写
                       </div>
                     </PreviewThumb>
-                    <div className="px-4 py-3.5">
+                    <div className="px-5 py-4">
                       <div className="flex items-center justify-between gap-3">
-                        <span className="text-[14px] font-medium text-ink">{card.title}</span>
+                        <span className="text-[15px] font-medium tracking-[-0.01em] text-ink">{card.title}</span>
                         {card.style !== null ? (
                           <span className="flex shrink-0 overflow-hidden rounded-full" aria-hidden="true">
                             {STYLE_DIRECTIONS[card.style].swatch.map((color) => (
@@ -447,7 +421,7 @@ export function Home({ navigate, theme, onToggleTheme }: Props) {
                       <p className="mt-1 line-clamp-1 text-[13px] text-muted">{card.prompt}</p>
                     </div>
                   </button>
-                  <div className="flex justify-end border-t border-hairline px-4 py-2">
+                  <div className="flex justify-end border-t border-hairline px-5 py-2">
                     <button
                       type="button"
                       onClick={() => remove(card.id)}
@@ -462,38 +436,34 @@ export function Home({ navigate, theme, onToggleTheme }: Props) {
           </section>
         ) : null}
 
-        {/* 最近打开 */}
-        {elsewhere.length > 0 ? (
-          <section className="mx-auto mt-24 w-full max-w-[1216px] px-5 sm:mt-32 sm:px-8">
-            <p className="text-[13px] text-muted">在别的浏览器或标签页里开过的，从这里回去。</p>
-            <div className="mt-4 flex flex-wrap gap-3">
-              {elsewhere.map((entry) => (
-                <button
-                  key={entry.id}
-                  type="button"
-                  onClick={() => navigate(`/w/${entry.id}`)}
-                  className="group flex items-center gap-3 rounded-full border border-hairline bg-surface py-1.5 pe-4 ps-3 transition-colors duration-300 hover:border-ink hover:bg-ink hover:text-canvas"
-                >
-                  <span className="flex overflow-hidden rounded-full" aria-hidden="true">
-                    {(entry.style !== null ? STYLE_DIRECTIONS[entry.style].swatch : ["#e4e4e7", "#4d4d4d", "#171717"]).map(
-                      (color) => (
-                        <span key={color} className="h-2 w-2" style={{ background: color }} />
-                      ),
-                    )}
-                  </span>
-                  <span className="text-[13px] text-ink/85 group-hover:text-canvas">{entry.title}</span>
-                </button>
-              ))}
-            </div>
-          </section>
-        ) : null}
+        {/* 收尾 CTA：Linear 的 cta-banner，surface 面 + 巨内边距，一句话加一个主按钮。 */}
+        <section className="mx-auto mt-24 w-full max-w-[1280px] px-5 sm:mt-32 sm:px-8">
+          <div className="edge-highlight flex flex-col items-start gap-6 rounded-xl border border-hairline bg-surface px-6 py-10 sm:px-12 sm:py-12">
+            <h2 className="max-w-[24ch] text-balance text-[clamp(1.5rem,2.4vw,1.75rem)] font-semibold leading-[1.2] tracking-[-0.02em] text-ink">
+              说一句话，剩下的交给四个 agent。
+            </h2>
+            <p className="max-w-[46ch] text-[15px] leading-relaxed text-muted">
+              boring 是个承诺：不表演，交付即可用。做完的应用当场运行，追问随时改。
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                document.getElementById("composer")?.scrollIntoView({ behavior: "smooth" });
+                document.getElementById("composer")?.focus({ preventScroll: true });
+              }}
+              className="rounded-lg bg-core px-4 py-2 text-[14px] font-medium text-white transition-colors duration-300 hover:bg-core-hover active:scale-[0.98]"
+            >
+              回到输入框
+            </button>
+          </div>
+        </section>
 
         {/* 尾注 */}
-        <footer className="mx-auto mt-24 w-full max-w-[1216px] px-5 sm:mt-32 sm:px-8">
+        <footer className="mx-auto mt-24 w-full max-w-[1280px] px-5 sm:mt-32 sm:px-8">
           <div className="flex flex-wrap items-center justify-between gap-4 border-t border-hairline pt-6">
             <div className="flex items-center gap-2.5 text-ink">
-              <AtomMark className="h-4 w-4" />
-              <span className="text-[13px] font-medium">Atoms</span>
+              <BoringMark className="h-4 w-4" />
+              <span className="text-[13px] font-medium">boringchat</span>
             </div>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-muted">
               <a href="#gallery" className="transition-colors duration-300 hover:text-ink">

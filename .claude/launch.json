@@ -6,6 +6,16 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["dev"],
       "port": 5173
+    },
+    {
+      "name": "atoms-verify",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["dev", "--bypass-lock", "--port", "5199", "--strictPort"],
+      "port": 5199
+    },
+    {
+      "name": "prod",
+      "url": "https://boringchat.io"
     }
   ]
 }

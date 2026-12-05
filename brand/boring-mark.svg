@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100" fill="none">
+  <title>boringchat</title>
+  <!-- 气泡：你说的话。左下角带尾，底部边缘在尾处断开 -->
+  <path
+    d="M86 52 A18 18 0 0 1 68 70 H46 L32 88 V70 A18 18 0 0 1 14 52 V36 A18 18 0 0 1 32 18 H68 A18 18 0 0 1 86 36 Z"
+    stroke="currentColor"
+    stroke-width="6"
+    stroke-linejoin="round"
+  />
+  <!-- 光标：正在把这句话变成应用 -->
+  <rect x="46.5" y="32" width="7" height="24" rx="2" fill="#556b16" />
+</svg>
