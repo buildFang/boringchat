@@ -132,6 +132,8 @@ export function Home({ navigate, theme, onToggleTheme }: Props) {
   const [style, setStyle] = useState<StyleId | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
+  const [deleteCountdown, setDeleteCountdown] = useState(0);
 
   useEffect(() => {
     getConfig()
@@ -168,6 +170,30 @@ export function Home({ navigate, theme, onToggleTheme }: Props) {
   async function remove(id: string) {
     await deleteProject(id).catch(() => undefined);
     setCards((current) => current.filter((card) => card.id !== id));
+  }
+
+  /* 删除不可恢复，得先问一句。6 秒不确认自动收回，Esc 也能退。 */
+  useEffect(() => {
+    if (pendingDelete === null) return;
+    setDeleteCountdown(6);
+    const timeout = setTimeout(() => setPendingDelete(null), 6000);
+    const tick = setInterval(() => {
+      setDeleteCountdown((value) => Math.max(value - 1, 0));
+    }, 1000);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPendingDelete(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      clearTimeout(timeout);
+      clearInterval(tick);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [pendingDelete]);
+
+  async function confirmDelete(id: string) {
+    setPendingDelete(null);
+    await remove(id);
   }
 
   const ready = config?.modelReady ?? false;
@@ -422,13 +448,40 @@ export function Home({ navigate, theme, onToggleTheme }: Props) {
                     </div>
                   </button>
                   <div className="flex justify-end border-t border-hairline px-5 py-2">
-                    <button
-                      type="button"
-                      onClick={() => remove(card.id)}
-                      className="text-[13px] text-muted transition-colors duration-300 hover:text-alert"
-                    >
-                      删除
-                    </button>
+                    {pendingDelete === card.id ? (
+                      <span
+                        role="group"
+                        aria-label={`确认删除 ${card.title}`}
+                        className="flex items-center gap-1.5 overflow-hidden"
+                      >
+                        <span className="truncate text-[12px] text-alert">
+                          删除「{card.title}」？{deleteCountdown}s
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => void confirmDelete(card.id)}
+                          autoFocus
+                          className="shrink-0 rounded-full bg-alert px-3 py-1 text-[12px] text-canvas transition-opacity duration-300 hover:opacity-90"
+                        >
+                          确认删除
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPendingDelete(null)}
+                          className="shrink-0 rounded-full px-2.5 py-1 text-[12px] text-muted transition-colors duration-300 hover:text-ink"
+                        >
+                          保留
+                        </button>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setPendingDelete(card.id)}
+                        className="text-[13px] text-muted transition-colors duration-300 hover:text-alert"
+                      >
+                        删除
+                      </button>
+                    )}
                   </div>
                 </article>
               ))}
